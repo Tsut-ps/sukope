@@ -3,7 +3,7 @@ import { state, type Band } from './state';
 import { ensureLayout } from './history';
 import { buildLayout } from './layout';
 import { rt, setStatus, ui } from '../runtime.svelte';
-import { settings } from '../settings.svelte';
+import { settings, type SourceKind } from '../settings.svelte';
 import { cleanDeviceName } from './format';
 
 /** 音程検出用の時間波形のサイズ(サンプル数) */
@@ -160,8 +160,10 @@ export function stop(): void {
   setStatus('停止中');
 }
 
-function errText(e: unknown): string {
+function errText(e: unknown, mode: SourceKind): string {
   const name = (e as { name?: string } | null)?.name;
+  // 画面共有は、選択画面でキャンセルしたときも NotAllowedError になり、拒否と区別できない
+  if (name === 'NotAllowedError' && mode === 'display') return '共有がキャンセルされたか、許可されませんでした';
   if (name === 'NotAllowedError') return '許可されませんでした(ブラウザの権限設定を確認してください)';
   if (name === 'NotFoundError') return '入力デバイスが見つかりません';
   if (name === 'NotReadableError') return 'デバイスを使用できません(他のアプリが占有している可能性)';
@@ -283,6 +285,6 @@ export async function start(): Promise<void> {
     // 待っている間に停止や次の開始があったら、その後の状態を消さない
     if (my !== gen) return;
     stop();
-    setStatus(errText(e), true);
+    setStatus(errText(e, mode), true);
   }
 }
