@@ -114,7 +114,17 @@ function connectGraph(node: AudioNode, monitor: boolean, live: boolean, label: s
   setStatus(`${label} / ${ctx.sampleRate} Hz`);
 }
 
+/**
+ * 開始の依頼の番号。停止や次の開始のたびに増やす。
+ * 許可の確認などを待っている間に番号が変わったら、その依頼は古いので、取れた入力は捨てる
+ */
+let gen = 0;
+export const audioGen = (): number => gen;
+
+const stopTracks = (s: MediaStream): void => s.getTracks().forEach((t) => t.stop());
+
 export function stop(): void {
+  gen++;
   state.stream?.getTracks().forEach((t) => t.stop());
   state.stream = null;
   teardownAnalysers();
@@ -188,19 +198,28 @@ async function openInput(): Promise<MediaStream> {
   }
 }
 
-async function startDevice(ctx: AudioContext): Promise<void> {
-  state.stream = await openInput();
-  const label = cleanDeviceName(state.stream.getAudioTracks()[0]?.label ?? '') || 'デバイス';
-  connectGraph(ctx.createMediaStreamSource(state.stream), false, true, `入力: ${label}`);
+async function startDevice(ctx: AudioContext, my: number): Promise<void> {
+  const stream = await openInput();
+  if (my !== gen) {
+    stopTracks(stream);
+    return;
+  }
+  state.stream = stream;
+  const label = cleanDeviceName(stream.getAudioTracks()[0]?.label ?? '') || 'デバイス';
+  connectGraph(ctx.createMediaStreamSource(stream), false, true, `入力: ${label}`);
   void listDevices();
 }
 
-async function startDisplay(ctx: AudioContext): Promise<void> {
+async function startDisplay(ctx: AudioContext, my: number): Promise<void> {
   const options = { video: true, systemAudio: 'include', audio: RAW_AUDIO } as DisplayMediaStreamOptions;
   const stream = await navigator.mediaDevices.getDisplayMedia(options);
+  if (my !== gen) {
+    stopTracks(stream);
+    return;
+  }
   const audioTracks = stream.getAudioTracks();
   if (!audioTracks.length) {
-    stream.getTracks().forEach((t) => t.stop());
+    stopTracks(stream);
     setStatus('音声が共有されていません。共有ダイアログで「タブの音声も共有」(またはシステム音声)にチェックしてください', true);
     return;
   }
@@ -215,7 +234,9 @@ async function startDisplay(ctx: AudioContext): Promise<void> {
 
 export async function startFile(file: File): Promise<void> {
   stop();
+  const my = gen;
   const ctx = await ensureCtx();
+  if (my !== gen) return;
   state.file = file;
   state.url = URL.createObjectURL(file);
   const a = document.createElement('audio');
@@ -227,12 +248,13 @@ export async function startFile(file: File): Promise<void> {
   try {
     await a.play();
   } catch {
-    setStatus('再生ボタンを押してください');
+    if (my === gen) setStatus('再生ボタンを押してください');
   }
 }
 
 export async function start(): Promise<void> {
   stop();
+  const my = gen;
   const mode = settings.source;
   if (mode === 'file') {
     if (state.file) return startFile(state.file);
@@ -245,9 +267,12 @@ export async function start(): Promise<void> {
   }
   try {
     const ctx = await ensureCtx();
-    if (mode === 'device') await startDevice(ctx);
-    else await startDisplay(ctx);
+    if (my !== gen) return;
+    if (mode === 'device') await startDevice(ctx, my);
+    else await startDisplay(ctx, my);
   } catch (e) {
+    // 待っている間に停止や次の開始があったら、その後の状態を消さない
+    if (my !== gen) return;
     stop();
     setStatus(errText(e), true);
   }
