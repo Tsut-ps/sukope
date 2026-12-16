@@ -54,12 +54,6 @@ export function pickPeaks(d: ArrayLike<number>, freqs: ArrayLike<number>, thr: n
 const holds = new Map<number, number>();
 const lastAt = new Map<number, number>();
 
-export function clearLabels(): void {
-  labels.length = 0;
-  holds.clear();
-  lastAt.clear();
-}
-
 /** 1 回ぶんの解析結果から、ラベルを追加する。時刻 t は履歴の時計 */
 export function trackLabels(datas: Float32Array[], freqs: ArrayLike<number>, thr: number, t: number): void {
   for (let ch = 0; ch < datas.length; ch++) {

@@ -94,13 +94,13 @@ const int = (v: unknown, lo: number, hi: number, def: number): number =>
   typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, Math.round(v))) : def;
 const bool = (v: unknown, def: boolean): boolean => (typeof v === 'boolean' ? v : def);
 
-/** 保存値を信用せず、1項目ずつ検証して、不正なもの・足りないものは既定値にする */
 /** 保存データの拡大率。数値でなければ既定値、範囲外なら範囲内に収める */
 function zoomOf(r: Record<string, unknown>): number {
   const z = r.zoom;
   return typeof z === 'number' && isFinite(z) ? Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z)) : DEFAULTS.zoom;
 }
 
+/** 保存値を信用せず、1項目ずつ検証して、不正なもの・足りないものは既定値にする */
 export function sanitize(raw: unknown): Settings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const d = DEFAULTS;

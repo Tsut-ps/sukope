@@ -10,7 +10,7 @@ import { bindSpectrogram, redrawAll, resizeSpectrogram, scrollBy, setLevelLut, s
 import { bindGestures } from './gesture';
 import { hist, pushFrame } from './history';
 import { buildGraph } from './audio';
-import { clearLabels, trackLabels } from './labels';
+import { trackLabels } from './labels';
 import { detectPitch, median } from './pitch';
 import { refinePeak } from './peak';
 import { hzToMidi, setReferencePitch } from './notes';
@@ -63,11 +63,11 @@ export function initEngine(els: EngineElements): () => void {
   };
 }
 
-/** 1 ピクセル行ごとの FFT ビン対応を作り直す(表示範囲・解析の並びが変わったとき) */
 /** 対応表の元にした周波数表。これと違う表になったら、対応表が古い */
 let rowsFreqs: ArrayLike<number> | null = null;
 const currentFreqs = (): Float32Array => (hist.bins ? hist.freqs : state.freqs);
 
+/** 1 ピクセル行ごとの FFT ビン対応を作り直す(表示範囲・解析の並びが変わったとき) */
 function rebuildRows(): void {
   if (!state.panelH) return;
   // 履歴があれば履歴の並びで描く(解析を切り替えた直後に履歴を作り直すまでの間も整合する)
@@ -226,12 +226,6 @@ function showPitch(p: { clarity: number } | null): void {
 
 /** 音名ラベルのしきい値(dB)。表示の dB 範囲に合わせる */
 const labelThreshold = (): number => settings.dbMin + 0.55 * (settings.dbMax - settings.dbMin);
-
-/** 履歴を空にして取り込みを最初からやり直すときに呼ぶ(音名ラベルも消す) */
-export function resetTracking(): void {
-  clearLabels();
-  pitchRecent.length = 0;
-}
 
 function frame(ts: number): void {
   rafId = requestAnimationFrame(frame);

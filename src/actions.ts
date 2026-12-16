@@ -1,14 +1,12 @@
 /** 画面の操作。ボタン・ショートカット・ドロップが同じ処理を呼ぶ。 */
-import { rt } from './runtime.svelte';
+import { rt, setStatus } from './runtime.svelte';
 import { AXIS_MODES, COLORMAPS, FFT_SIZES, settings } from './settings.svelte';
 import { audioGen, ensureCtx, start, startFile, stop } from './engine/audio';
 import { imageToWav } from './engine/imagesynth';
 import { state, view } from './engine/state';
-import { ppsCss, zoomTime } from './engine/viewport';
-import { setStatus } from './runtime.svelte';
+import { panWindow, ppsCss, resetZoom, setPaused, zoomTime } from './engine/viewport';
 import { closePopovers } from './popover';
 import { savePng } from './engine/png';
-import { panWindow, resetZoom, setPaused } from './engine/viewport';
 
 export function togglePause(): void {
   setPaused(!rt.paused);

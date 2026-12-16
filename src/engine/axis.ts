@@ -1,11 +1,10 @@
 /** 左軸。Hz の目盛り、または音名のときは鍵盤を描く。 */
 import { ctx2d } from './dom';
 import { eachPanel, state, view } from './state';
-import { settings } from '../settings.svelte';
+import { isNoteMode, noteLang, settings } from '../settings.svelte';
 import { tickList, yOf } from './freqmap';
 import { fmtTick } from './format';
 import { isBlack, noteName, noteView, pcName, pcOf, yOfMidi } from './notes';
-import { isNoteMode, noteLang } from '../settings.svelte';
 
 let axisCanvas!: HTMLCanvasElement;
 let actx!: CanvasRenderingContext2D;

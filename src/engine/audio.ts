@@ -125,7 +125,7 @@ const stopTracks = (s: MediaStream): void => s.getTracks().forEach((t) => t.stop
 
 export function stop(): void {
   gen++;
-  state.stream?.getTracks().forEach((t) => t.stop());
+  if (state.stream) stopTracks(state.stream);
   state.stream = null;
   teardownAnalysers();
   try {
