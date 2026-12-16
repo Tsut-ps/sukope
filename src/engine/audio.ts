@@ -171,8 +171,9 @@ function errText(e: unknown): string {
 export async function listDevices(): Promise<void> {
   if (!navigator.mediaDevices?.enumerateDevices) return;
   const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  // 'default'(既定)と、Windows の Chrome が足す 'communications'(既定の通信デバイス)は、実際のデバイスと重なるので除く
   rt.devices = devs
-    .filter((d) => d.deviceId !== 'default')
+    .filter((d) => d.deviceId !== 'default' && d.deviceId !== 'communications')
     .map((d, i) => ({ id: d.deviceId, label: cleanDeviceName(d.label) || `入力 ${i + 1}` }));
   // 権限が出る前は ID が空のことがある。ID が分かっていて、保存した入力が無くなっているときだけ既定に戻す
   if (settings.deviceId && rt.devices.some((d) => d.id) && !rt.devices.some((d) => d.id === settings.deviceId)) {
