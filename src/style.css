@@ -30,7 +30,8 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:64px 1fr;padding:8px
 #app.immersive main{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
 #axisCol{position:relative}
 #axisCol canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-#host{position:relative;border:1px solid var(--line);background:#000;border-radius:4px;overflow:hidden}
+/* --inset: スペクトログラムの上に重ねる部品と、枠との間隔。 --tuner-w: チューナーの幅 */
+#host{--inset:8px;--tuner-w:168px;position:relative;border:1px solid var(--line);background:#000;border-radius:4px;overflow:hidden}
 #host canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #over{cursor:crosshair;touch-action:none}
 #over.grabbing{cursor:grabbing}
@@ -60,11 +61,11 @@ footer{background:var(--panel);border-top:1px solid var(--line);padding:6px max(
 #lvl{display:block;width:320px;max-width:100%;height:52px;cursor:ew-resize;touch-action:none;border-radius:6px}
 #lvl:focus-visible{outline:1px solid var(--accent)}
 /* 再生プレーヤー: スペクトログラムの左上に重ねる(出し入れでレイアウトの高さが変わらないように) */
-#playerBox{--dim:.55;position:absolute;left:8px;top:8px;max-width:calc(100% - 16px)}
+#playerBox{--dim:.55;position:absolute;left:var(--inset);top:var(--inset);max-width:calc(100% - 2 * var(--inset))}
 #playerBox:empty,#app.immersive #playerBox{display:none}
 #playerBox audio{display:block;height:30px;width:340px;max-width:100%}
-/* チューナー(右上)と重ならないよう、そのぶん幅を詰める */
-#host:has(#tuner) #playerBox{max-width:calc(100% - 192px)}
+/* チューナー(右上)と重ならないよう、そのぶん幅を詰める(間隔は左・間・右の3つ) */
+#host:has(#tuner) #playerBox{max-width:calc(100% - var(--tuner-w) - 3 * var(--inset))}
 .grow{flex:1}
 @media (pointer:coarse){
 .only-kbd{display:none}}
@@ -76,7 +77,7 @@ button.chip.on{font-weight:600}
 .presetLabel{color:var(--muted);white-space:nowrap}
 .notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));background:rgb(from var(--bg) r g b / .88);border:1px solid var(--warn-line);border-radius:10px;padding:8px 14px;text-align:center;pointer-events:none;line-height:1.6}
 .notice .sub{display:block;color:var(--muted);font-size:12px}
-.floating{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.floating{position:absolute;right:var(--inset);top:var(--inset);display:flex;gap:6px}
 /* ふだんは薄く、触れている間だけ濃くする(薄さは --dim で変える) */
 .dim{opacity:var(--dim,.35);transition:opacity .15s}
 .dim:hover,.dim:focus-within{opacity:1}
@@ -154,7 +155,7 @@ button.ibtn.wide{padding:0 10px;color:var(--text)}
 }
 
 /* チューナー */
-#tuner{position:absolute;top:8px;right:8px;width:168px;padding:8px 10px 10px;background:rgb(from var(--bg) r g b / .86);border:1px solid var(--line);border-radius:10px;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
+#tuner{position:absolute;top:var(--inset);right:var(--inset);width:var(--tuner-w);padding:8px 10px 10px;background:rgb(from var(--bg) r g b / .86);border:1px solid var(--line);border-radius:10px;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
 #tuner .note{font-size:34px;font-weight:700;line-height:1.1;color:var(--muted)}
 #tuner.on .note{color:var(--text)}
 #tuner.ok .note{color:var(--ok)}
