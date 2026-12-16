@@ -18,6 +18,8 @@ self.addEventListener('install', (e) => {
     (async () => {
       const cache = await caches.open(CACHE);
       const res = await fetch('/', { cache: 'reload' });
+      // エラーの画面を保存しないよう、インストールを失敗させる(次に開いたときにやり直す)
+      if (!res.ok) throw new Error(`/ を取得できませんでした (${res.status})`);
       const html = await res.clone().text();
       await cache.put('/', res);
       await cache.addAll([...STATIC.slice(1), ...assetsIn(html)]);
