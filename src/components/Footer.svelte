@@ -7,11 +7,15 @@
   import LevelBar from './LevelBar.svelte';
 
   const noteMode = $derived(isNoteMode());
-  const peakNote = $derived(rt.peak ? describePitch(rt.peak.f, noteLang()) : '');
-  const hoverNote = $derived(rt.hover ? describePitch(rt.hover.f, noteLang()) : '');
   const seconds = $derived(rt.widthCss ? (rt.widthCss / (BASE_PPS * settings.zoom)).toFixed(1) : '');
   const zoomed = $derived(settings.zoom !== 1 || rt.zoomF > 1.01);
 </script>
+
+<!-- 周波数と音名。音名モードでは音名を、ふだんは周波数を太字にして前に置く -->
+{#snippet pitch(f: number)}
+  {@const note = describePitch(f, noteLang())}
+  {#if noteMode}<b>{note}</b> {fmtHz(f)}{:else}<b>{fmtHz(f)}</b> {note}{/if}
+{/snippet}
 
 <footer>
   <LevelBar />
@@ -19,14 +23,14 @@
     <span id="peak">
       ピーク:
       {#if rt.peak}
-        {#if noteMode}<b>{peakNote}</b> {fmtHz(rt.peak.f)}{:else}<b>{fmtHz(rt.peak.f)}</b> {peakNote}{/if}
+        {@render pitch(rt.peak.f)}
         / {rt.peak.db.toFixed(0)} dB
       {:else}—{/if}
     </span>
     <span id="hover">
       {#if rt.hover}
         カーソル:
-        {#if noteMode}<b>{hoverNote}</b> {fmtHz(rt.hover.f)}{:else}<b>{fmtHz(rt.hover.f)}</b> {hoverNote}{/if}
+        {@render pitch(rt.hover.f)}
         / {rt.hover.db == null ? '—' : rt.hover.db.toFixed(0) + ' dB'} / {rt.hover.ago.toFixed(1)} 秒前
       {/if}
     </span>
