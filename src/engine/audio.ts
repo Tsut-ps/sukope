@@ -206,6 +206,14 @@ async function startDevice(ctx: AudioContext, my: number): Promise<void> {
     return;
   }
   state.stream = stream;
+  // デバイスが抜かれたなどで入力が終わったら、取り込みを止める
+  stream.getAudioTracks().forEach((t) =>
+    t.addEventListener('ended', () => {
+      if (state.stream !== stream) return;
+      stop();
+      setStatus('入力デバイスが切断されました', true);
+    }),
+  );
   const label = cleanDeviceName(stream.getAudioTracks()[0]?.label ?? '') || 'デバイス';
   connectGraph(ctx.createMediaStreamSource(stream), false, true, `入力: ${label}`);
   void listDevices();
