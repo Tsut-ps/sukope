@@ -10,6 +10,8 @@ const DRAG_START = 4;
 const TAP_MS = 400;
 const DOUBLE_TAP_MS = 350;
 const PIN_SHOW_MS = 5000;
+/** クリックからダブルクリックまでの、OS の設定でありうる最大の間隔 */
+const PIN_UNDO_MS = 1000;
 /** ピンチで、指の間隔が小さすぎるときの下駄(CSS px)。縦だけ・横だけ動かしたときに片方が暴れないように */
 const PINCH_FLOOR = 40;
 
@@ -20,6 +22,10 @@ export function bindGestures(canvas: HTMLCanvasElement): () => void {
   let pan: { id: number; sx: number; sy: number; moved: boolean; t0: number } | null = null;
   let pinchPrev: { dx: number; dy: number; mx: number; my: number } | null = null;
   let lastTap = { t: 0, x: 0, y: 0 };
+  /** マウスで、動かさずに左ボタンを離した直後か */
+  let mouseTap = false;
+  /** クリックで基音を動かす前の値(ダブルクリックだったら戻す) */
+  let pinUndo: { f: number | null; t: number } | null = null;
 
   const scale = (): { sx: number; sy: number; r: DOMRect } => {
     const r = canvas.getBoundingClientRect();
@@ -133,7 +139,8 @@ export function bindGestures(canvas: HTMLCanvasElement): () => void {
     const wasPan = pan && pan.id === e.pointerId ? pan : null;
     if (wasPan) pan = null;
     canvas.classList.remove('grabbing');
-    if (wasPan && !wasPan.moved && e.type !== 'pointercancel' && e.pointerType === 'mouse') pinAt(e.clientX, e.clientY);
+    // マウスで動かさずに離したら、続く click で基音を置く(何回目のクリックかは click でしか分からない)
+    if (e.pointerType === 'mouse') mouseTap = !!wasPan && !wasPan.moved && e.type !== 'pointercancel' && e.button === 0;
     if (!wasPan || wasPan.moved || e.type === 'pointercancel' || e.pointerType === 'mouse') return;
     // タップ: 読み取りを固定して表示。続けてもう一度タップするとズームを戻す
     const now = performance.now();
@@ -157,7 +164,31 @@ export function bindGestures(canvas: HTMLCanvasElement): () => void {
     },
     { signal },
   );
-  canvas.addEventListener('dblclick', () => resetZoom(), { signal });
+  canvas.addEventListener(
+    'click',
+    (e) => {
+      if (!mouseTap) return;
+      mouseTap = false;
+      // ダブルクリックの 2 回目は、ズームを戻す操作なので基音を変えない
+      if (e.detail > 1) return;
+      pinUndo = { f: state.pinF, t: e.timeStamp };
+      pinAt(e.clientX, e.clientY);
+    },
+    { signal },
+  );
+  canvas.addEventListener(
+    'dblclick',
+    (e) => {
+      // 1 回目のクリックで動かした基音を、元に戻す
+      if (pinUndo && e.timeStamp - pinUndo.t < PIN_UNDO_MS) {
+        state.pinF = pinUndo.f;
+        requestOverlay();
+      }
+      pinUndo = null;
+      resetZoom();
+    },
+    { signal },
+  );
 
   canvas.addEventListener(
     'wheel',
