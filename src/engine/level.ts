@@ -1,5 +1,6 @@
 /** レベルバー。ハンドルをドラッグして、色に割り当てる dB の下限・上限を設定する。 */
 import { ctx2d } from './dom';
+import { COLOR } from './theme';
 import { rt } from '../runtime.svelte';
 import { DB_GAP, DEFAULTS, settings } from '../settings.svelte';
 import { colorIndex, DB_HI, DB_LO, getCmap } from './colormap';
@@ -44,7 +45,7 @@ export function drawLevel(): void {
     g.fillStyle = `rgb(${cmap[i * 3]},${cmap[i * 3 + 1]},${cmap[i * 3 + 2]})`;
     g.fillRect(LX0 + px, LB0, 1, LB1 - LB0);
   }
-  g.strokeStyle = '#2a313c';
+  g.strokeStyle = COLOR.line;
   g.lineWidth = 1;
   g.strokeRect(LX0 - 0.5, LB0 - 0.5, w + 1, LB1 - LB0 + 1);
   g.font = '10px system-ui, sans-serif';
@@ -53,22 +54,22 @@ export function drawLevel(): void {
   for (let db = DB_LO; db <= DB_HI; db += 20) {
     // 目盛り
     const x = Math.round(dbToX(db)) + 0.5;
-    g.strokeStyle = '#4a5566';
+    g.strokeStyle = COLOR.lineHi;
     g.beginPath();
     g.moveTo(x, LB1 + 1);
     g.lineTo(x, LB1 + 4);
     g.stroke();
     if (db % 40 === 0) {
-      g.fillStyle = '#8b93a1';
+      g.fillStyle = COLOR.muted;
       g.fillText(String(db), x, LB1 + 6);
     }
   }
   if (rt.level != null) {
     // 現在のピークレベル
     const x = Math.round(dbToX(clamp(rt.level, DB_LO, DB_HI)));
-    g.fillStyle = 'rgba(0,0,0,.7)';
+    g.fillStyle = COLOR.halo;
     g.fillRect(x - 2, LB0 - 2, 4, LB1 - LB0 + 4);
-    g.fillStyle = '#fff';
+    g.fillStyle = COLOR.ink;
     g.fillRect(x - 1, LB0 - 1, 2, LB1 - LB0 + 2);
   }
   g.font = '11px system-ui, sans-serif';
@@ -77,7 +78,7 @@ export function drawLevel(): void {
     // ハンドル
     const db = k === 'min' ? settings.dbMin : settings.dbMax;
     const x = Math.round(dbToX(db)) + 0.5;
-    const col = k === active ? '#ff9f43' : '#e6e9ef';
+    const col = k === active ? COLOR.accent : COLOR.text;
     g.fillStyle = col;
     g.strokeStyle = col;
     g.lineWidth = 2;

@@ -1,5 +1,6 @@
 /** 左軸。Hz の目盛り、または音名のときは鍵盤を描く。 */
 import { ctx2d } from './dom';
+import { COLOR } from './theme';
 import { eachPanel, state, view } from './state';
 import { isNoteMode, noteLang, settings } from '../settings.svelte';
 import { tickList, yOf } from './freqmap';
@@ -37,8 +38,8 @@ function drawPanelAxis(H: number): void {
     return;
   }
   actx.font = `${11 * d}px system-ui, sans-serif`;
-  actx.fillStyle = '#8b93a1';
-  actx.strokeStyle = '#4a5566';
+  actx.fillStyle = COLOR.muted;
+  actx.strokeStyle = COLOR.lineHi;
   actx.lineWidth = 1;
   actx.textAlign = 'right';
   actx.textBaseline = 'middle';
@@ -54,7 +55,7 @@ function drawPanelAxis(H: number): void {
     // 狭い画面では目盛りと重なるので省略
     actx.textAlign = 'left';
     actx.textBaseline = 'top';
-    actx.fillStyle = '#5d6676';
+    actx.fillStyle = COLOR.axisUnit;
     actx.fillText('Hz', 6 * d, 3 * d);
   }
 }
@@ -73,7 +74,7 @@ function drawKeys(H: number): void {
   actx.beginPath();
   actx.rect(0, 0, A, H);
   actx.clip();
-  actx.fillStyle = '#0b0d11';
+  actx.fillStyle = COLOR.keyBed;
   actx.fillRect(x0, 0, A - x0, H);
   actx.textAlign = 'right';
   actx.textBaseline = 'middle';
@@ -83,23 +84,23 @@ function drawKeys(H: number): void {
     if (isBlack(m)) continue;
     const yt = yM(isBlack(m + 1) ? m + 1 : m + 0.5);
     const yb = yM(isBlack(m - 1) ? m - 1 : m - 0.5);
-    actx.fillStyle = '#d9dde4';
+    actx.fillStyle = COLOR.whiteKey;
     actx.fillRect(x0, yt + 0.5 * d, A - x0, Math.max(1, yb - yt - d));
     const y = yM(m);
     const isC = pcOf(m) === 0;
     if (y < 5 * d || y > H - 5 * d) continue;
     if (isC && (labelAll || prevCY - y >= 14 * d)) {
       prevCY = y;
-      actx.fillStyle = '#9a3412';
+      actx.fillStyle = COLOR.keyC;
       actx.font = `bold ${11 * d}px system-ui, sans-serif`;
       actx.fillText(noteName(m, lang), A - 4 * d, y);
     } else if (!isC && labelAll) {
-      actx.fillStyle = '#3b4350';
+      actx.fillStyle = COLOR.keyName;
       actx.font = `${10 * d}px system-ui, sans-serif`;
       actx.fillText(pcName(m, lang), A - 4 * d, y);
     }
   }
-  actx.fillStyle = '#1b2029';
+  actx.fillStyle = COLOR.blackKey;
   for (let m = m0; m <= m1; m++) {
     // 黒鍵
     if (!isBlack(m)) continue;

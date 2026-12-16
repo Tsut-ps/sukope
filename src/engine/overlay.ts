@@ -1,5 +1,6 @@
 /** スペクトログラム上のグリッド線(周波数・時間)と、カーソル位置の表示。 */
 import { ctx2d } from './dom';
+import { COLOR } from './theme';
 import { rt } from '../runtime.svelte';
 import { eachPanel, panelAt, state, view } from './state';
 import { freqAt, tickList, yOf } from './freqmap';
@@ -42,7 +43,7 @@ function drawFreqLines(g: CanvasRenderingContext2D, W: number, H: number, d: num
       if (!isC && !all) continue;
       const y = yOfMidi(view, H, m);
       if (y < 0 || y > H) continue;
-      g.strokeStyle = isC ? 'rgba(255,159,67,.34)' : 'rgba(255,255,255,.08)';
+      g.strokeStyle = isC ? COLOR.gridC : COLOR.gridNote;
       g.beginPath();
       g.moveTo(0, Math.round(y) + 0.5);
       g.lineTo(W, Math.round(y) + 0.5);
@@ -50,7 +51,7 @@ function drawFreqLines(g: CanvasRenderingContext2D, W: number, H: number, d: num
     }
     return;
   }
-  g.strokeStyle = 'rgba(255,255,255,.10)';
+  g.strokeStyle = COLOR.gridFreq;
   g.lineWidth = 1;
   g.beginPath();
   for (const f of tickList(view, H / d)) {
@@ -65,7 +66,7 @@ function drawFreqLines(g: CanvasRenderingContext2D, W: number, H: number, d: num
 function outlined(g: CanvasRenderingContext2D, text: string, x: number, y: number, d: number): void {
   g.lineWidth = 3 * d;
   g.lineJoin = 'round';
-  g.strokeStyle = 'rgba(0,0,0,.7)';
+  g.strokeStyle = COLOR.halo;
   g.strokeText(text, x, y);
   g.fillText(text, x, y);
 }
@@ -78,7 +79,7 @@ function drawNoteLabels(g: CanvasRenderingContext2D, W: number, ph: number, d: n
   g.font = `bold ${11 * d}px system-ui, sans-serif`;
   g.textAlign = 'left';
   g.textBaseline = 'middle';
-  g.fillStyle = '#fff';
+  g.fillStyle = COLOR.ink;
   const boxes: number[][] = [];
   const hgt = 12 * d;
   for (let i = labels.length - 1; i >= 0; i--) {
@@ -114,7 +115,7 @@ function drawHarmonics(g: CanvasRenderingContext2D, W: number, ph: number, d: nu
     if (f < view.fmin) continue;
     const y = Math.round(yOf(view, ph, f)) + 0.5;
     g.setLineDash(n === 1 ? [] : [5 * d, 4 * d]);
-    g.strokeStyle = preview ? 'rgba(255,255,255,.35)' : n === 1 ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.7)';
+    g.strokeStyle = preview ? COLOR.harmonicPreview : n === 1 ? COLOR.harmonic1 : COLOR.harmonicN;
     g.beginPath();
     g.moveTo(0, y);
     g.lineTo(W, y);
@@ -122,7 +123,7 @@ function drawHarmonics(g: CanvasRenderingContext2D, W: number, ph: number, d: nu
     if (!preview && labelY - y >= 13 * d) {
       labelY = y;
       g.setLineDash([]);
-      g.fillStyle = '#fff';
+      g.fillStyle = COLOR.ink;
       outlined(g, n === 1 ? `${fmtHz(f0)}` : `×${n}`, W - 4 * d, y - 1 * d, d);
     }
   }
@@ -138,7 +139,7 @@ export function drawGrid(g: CanvasRenderingContext2D, W: number, H: number, d: n
       g.font = `bold ${13 * d}px system-ui, sans-serif`;
       g.textAlign = 'left';
       g.textBaseline = 'top';
-      g.fillStyle = '#fff';
+      g.fillStyle = COLOR.ink;
       outlined(g, p === 0 ? 'L' : 'R', 6 * d, 4 * d, d);
     }
     if (settings.labels) drawNoteLabels(g, W, ph, d, Math.min(p, hist.ch - 1));
@@ -150,7 +151,7 @@ export function drawGrid(g: CanvasRenderingContext2D, W: number, H: number, d: n
   const pps = ppsDev();
   const tLeft = timeAtX(0);
   const t0 = Math.max(0, Math.ceil(tLeft / step - 1e-9) * step);
-  g.strokeStyle = 'rgba(255,255,255,.07)';
+  g.strokeStyle = COLOR.gridTime;
   g.font = `${10 * d}px system-ui, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
@@ -165,12 +166,12 @@ export function drawGrid(g: CanvasRenderingContext2D, W: number, H: number, d: n
     if (x < 18 * d || x > W - 18 * d) continue;
     const label = fmtClock(t, step);
     g.lineWidth = 3 * d;
-    g.strokeStyle = 'rgba(0,0,0,.65)';
+    g.strokeStyle = COLOR.timeHalo;
     g.strokeText(label, x, H - 3 * d);
-    g.fillStyle = 'rgba(255,255,255,.72)';
+    g.fillStyle = COLOR.timeLabel;
     g.fillText(label, x, H - 3 * d);
     g.lineWidth = 1;
-    g.strokeStyle = 'rgba(255,255,255,.07)';
+    g.strokeStyle = COLOR.gridTime;
   }
 }
 
@@ -196,7 +197,7 @@ export function drawOverlay(): void {
   const f = freqAt(view, 1 - ly / ph);
   const { t, db } = probe(x, y);
   const ago = Math.max(0, state.vt - t);
-  octx.strokeStyle = 'rgba(255,255,255,.55)';
+  octx.strokeStyle = COLOR.cursor;
   octx.lineWidth = 1;
   octx.beginPath();
   // 横線は、左右どちらの段にも同じ高さで引く(見比べやすい)
@@ -228,13 +229,13 @@ export function drawOverlay(): void {
   if (by + h > H - 4 * d) by = y - 14 * d - h;
   bx = Math.max(4 * d, bx);
   by = Math.max(4 * d, by);
-  octx.fillStyle = 'rgba(14,17,22,.88)';
+  octx.fillStyle = COLOR.panelTrans;
   octx.fillRect(bx, by, w, h);
   octx.textAlign = 'left';
   octx.textBaseline = 'middle';
-  octx.fillStyle = '#fff';
+  octx.fillStyle = COLOR.ink;
   octx.fillText(l1, bx + 7 * d, by + 11 * d);
-  octx.fillStyle = '#c3cad6';
+  octx.fillStyle = COLOR.inkSub;
   octx.fillText(l2, bx + 7 * d, by + 27 * d);
 
   // 読み取り値は、変わったときだけ画面側へ渡す

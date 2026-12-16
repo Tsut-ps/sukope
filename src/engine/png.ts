@@ -2,6 +2,7 @@
 import { rt } from '../runtime.svelte';
 import { settings } from '../settings.svelte';
 import { ctx2d } from './dom';
+import { COLOR } from './theme';
 import { state, view } from './state';
 import { getAxisCanvas } from './axis';
 import { drawGrid } from './overlay';
@@ -22,7 +23,7 @@ export function savePng(): void {
   cv.width = axis.width + W + pad;
   cv.height = topH + H + pad;
   const g = ctx2d(cv);
-  g.fillStyle = '#0e1116';
+  g.fillStyle = COLOR.bg;
   g.fillRect(0, 0, cv.width, cv.height);
   g.drawImage(axis, 0, topH);
   g.drawImage(specCanvas, axis.width, topH);
@@ -47,7 +48,7 @@ export function savePng(): void {
   g.font = `${12 * d}px system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif`;
   g.textBaseline = 'middle';
   g.textAlign = 'left';
-  g.fillStyle = '#e6e9ef';
+  g.fillStyle = COLOR.text;
   g.fillText(info.join('   '), axis.width, topH / 2);
 
   const bw = 120 * d;
@@ -60,7 +61,7 @@ export function savePng(): void {
     g.fillStyle = `rgb(${cmap[c]},${cmap[c + 1]},${cmap[c + 2]})`;
     g.fillRect(bx + i, by, 1, bh);
   }
-  g.fillStyle = '#8b93a1';
+  g.fillStyle = COLOR.muted;
   g.font = `${10 * d}px system-ui, sans-serif`;
   g.textAlign = 'right';
   g.fillText(`${settings.dbMin}`, bx - 4 * d, topH / 2);
