@@ -1,7 +1,7 @@
 /** スペクトログラム上のグリッド線(周波数・時間)と、カーソル位置の表示。 */
 import { ctx2d } from './dom';
 import { rt } from '../runtime.svelte';
-import { panelAt, state, view } from './state';
+import { eachPanel, panelAt, state, view } from './state';
 import { freqAt, tickList, yOf } from './freqmap';
 import { fmtClock, fmtHz } from './format';
 import { describePitch, isBlack, noteName, noteView, pcOf, midiToHz, yOfMidi } from './notes';
@@ -28,21 +28,6 @@ export function resizeOverlay(w: number, h: number): void {
 const TIME_STEPS = [0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 1800];
 /** 時間目盛りどうしの最小間隔(CSS px) */
 const TIME_MIN_GAP = 90;
-
-/** 段ごとに、その段の左上を原点にして描く(段の外にはみ出さない) */
-function eachPanel(g: CanvasRenderingContext2D, W: number, fn: (p: number, ph: number) => void): void {
-  const ph = state.panelH;
-  const pitch = ph + state.gap;
-  for (let p = 0; p < state.panels; p++) {
-    g.save();
-    g.translate(0, p * pitch);
-    g.beginPath();
-    g.rect(0, 0, W, ph);
-    g.clip();
-    fn(p, ph);
-    g.restore();
-  }
-}
 
 /** 周波数の水平線(音名モードでは音の線) */
 function drawFreqLines(g: CanvasRenderingContext2D, W: number, H: number, d: number): void {

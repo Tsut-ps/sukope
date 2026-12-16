@@ -1,6 +1,6 @@
 /** 左軸。Hz の目盛り、または音名のときは鍵盤を描く。 */
 import { ctx2d } from './dom';
-import { state, view } from './state';
+import { eachPanel, state, view } from './state';
 import { settings } from '../settings.svelte';
 import { tickList, yOf } from './freqmap';
 import { fmtTick } from './format';
@@ -27,17 +27,7 @@ export function drawAxis(): void {
   const A = axisCanvas.width;
   actx.clearRect(0, 0, A, axisCanvas.height);
   if (!H) return;
-  const ph = state.panelH;
-  const pitch = ph + state.gap;
-  for (let p = 0; p < state.panels; p++) {
-    actx.save();
-    actx.translate(0, p * pitch);
-    actx.beginPath();
-    actx.rect(0, 0, A, ph);
-    actx.clip();
-    drawPanelAxis(ph);
-    actx.restore();
-  }
+  eachPanel(actx, A, (_p, ph) => drawPanelAxis(ph));
 }
 
 function drawPanelAxis(H: number): void {

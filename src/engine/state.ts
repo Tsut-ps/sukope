@@ -86,6 +86,21 @@ export function computePanels(): void {
   state.panelH = Math.max(1, Math.floor((state.height - state.gap * (state.panels - 1)) / state.panels));
 }
 
+/** 段ごとに、その段の左上を原点にして描く(段の外にはみ出さない) */
+export function eachPanel(g: CanvasRenderingContext2D, w: number, fn: (p: number, ph: number) => void): void {
+  const ph = state.panelH;
+  const pitch = ph + state.gap;
+  for (let p = 0; p < state.panels; p++) {
+    g.save();
+    g.translate(0, p * pitch);
+    g.beginPath();
+    g.rect(0, 0, w, ph);
+    g.clip();
+    fn(p, ph);
+    g.restore();
+  }
+}
+
 /** デバイスピクセルの y が、どの段のどの位置か */
 export function panelAt(y: number): { p: number; ly: number } {
   const pitch = state.panelH + state.gap;
