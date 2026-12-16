@@ -13,6 +13,7 @@
   let spec: HTMLCanvasElement;
   let over: HTMLCanvasElement;
   let axis: HTMLCanvasElement;
+  let playerBox: HTMLDivElement;
 
   onMount(() => initEngine({ host, axisCol, spec, over, axis }));
 
@@ -45,6 +46,10 @@
       requestOverlay();
     });
   });
+  // 再生プレーヤー(ファイル入力時)は、作った要素をそのまま置く
+  $effect(() => {
+    playerBox.replaceChildren(...(rt.player ? [rt.player] : []));
+  });
   $effect(() => {
     void settings.smooth;
     untrack(applySmooth);
@@ -60,6 +65,7 @@
   <div id="host" bind:this={host}>
     <canvas bind:this={spec}></canvas>
     <canvas id="over" bind:this={over}></canvas>
+    <div id="playerBox" bind:this={playerBox}></div>
     {#if settings.tuner}<Tuner />{/if}
     {#if !rt.everStarted}
       <div id="hint">

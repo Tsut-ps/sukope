@@ -53,9 +53,13 @@ footer{background:var(--panel);border-top:1px solid var(--line);padding:6px 12px
 #peak b,#hover b{color:var(--accent);font-weight:600}
 #lvl{display:block;width:320px;max-width:100%;height:52px;cursor:ew-resize;touch-action:none;border-radius:6px}
 #lvl:focus-visible{outline:1px solid var(--accent)}
-#playerBox{grid-column:1/-1}
-#playerBox:empty{display:none}
-#playerBox audio{height:30px;max-width:340px}
+/* 再生プレーヤー: スペクトログラムの左上に重ねる(出し入れでレイアウトの高さが変わらないように) */
+#playerBox{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);opacity:.55;transition:opacity .15s}
+#playerBox:hover,#playerBox:focus-within{opacity:1}
+#playerBox:empty,#app.immersive #playerBox{display:none}
+#playerBox audio{display:block;height:30px;width:340px;max-width:100%}
+/* チューナー(右上)と重ならないよう、そのぶん幅を詰める */
+#host:has(#tuner) #playerBox{max-width:calc(100% - 192px)}
 .grow{flex:1}
 @media (pointer:coarse){
 .only-kbd{display:none}}
@@ -128,7 +132,6 @@ footer{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,e
   main{grid-template-columns:52px 1fr;padding:6px max(6px,env(safe-area-inset-right)) 2px env(safe-area-inset-left)}
   footer{gap:4px 12px;grid-template-columns:minmax(0,1fr)}
   #lvl{width:100%}
-  #playerBox audio{width:100%;max-width:none}
   #hint{font-size:12px;padding:12px;line-height:1.7}
   #hint br{display:none}
 }
