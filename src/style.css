@@ -1,4 +1,13 @@
-:root{color-scheme:dark;--bg:#0e1116;--panel:#171b22;--line:#2a313c;--text:#e6e9ef;--muted:#8b93a1;--accent:#ff9f43;--err:#ff6b6b}
+:root{
+  color-scheme:dark;
+  --bg:#0e1116;--panel:#171b22;--btn:#222833;--on:#2b3340;
+  --line:#2a313c;--line-hi:#4a5566;
+  --text:#e6e9ef;--muted:#8b93a1;
+  --accent:#ff9f43;--on-accent:#1a1205;
+  --ok:#6ee7a0;--warn-line:#7a5a2a;--err:#ff6b6b;
+  --stop-bg:#3a2a2a;--stop-text:#ffb3b3;--stop-line:#7a3a3a;
+  --meter:#2f3744;
+}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{height:100dvh;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow:hidden}
@@ -9,11 +18,11 @@ header{position:relative;background:var(--panel);border-bottom:1px solid var(--l
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .grp{display:flex;align-items:center;gap:6px}
 label{color:var(--muted);white-space:nowrap}
-select,button,.btn{background:#222833;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
+select,button,.btn{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
 select{max-width:320px}
-button:hover,.btn:hover,select:hover{border-color:#4a5566}
-button.primary{background:var(--accent);color:#1a1205;border-color:var(--accent);font-weight:600;min-width:72px}
-button.primary.on{background:#3a2a2a;color:#ffb3b3;border-color:#7a3a3a}
+button:hover,.btn:hover,select:hover{border-color:var(--line-hi)}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;min-width:72px}
+button.primary.on{background:var(--stop-bg);color:var(--stop-text);border-color:var(--stop-line)}
 input[type=range]{width:96px;accent-color:var(--accent)}
 .val{color:var(--text);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
 .hidden{display:none!important}
@@ -26,10 +35,10 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:64px 1fr;padding:8px
 #over{cursor:crosshair;touch-action:none}
 #over.grabbing{cursor:grabbing}
 button.small{padding:1px 8px;font-size:12px;border-radius:999px}
-button.live{white-space:nowrap;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);background:var(--accent);color:#1a1205;border-color:var(--accent);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+button.live{white-space:nowrap;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
 #hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:24px;pointer-events:none;line-height:1.9}
 #hint b{color:var(--text)}
-.hintBody{max-width:min(640px,100%);background:rgba(14,17,22,.82);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.hintBody{max-width:min(640px,100%);background:rgb(from var(--bg) r g b / .82);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
 /* フッター: 値が変わっても高さが変わらない固定配置。 レベルバー | ピーク・カーソル(縦2行) | 状態・ズーム・表示幅 */
 footer{background:var(--panel);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 14px}
 .read{display:flex;flex-direction:column;justify-content:center;min-width:0}
@@ -66,7 +75,7 @@ button.chip.on{font-weight:600}
 .presets{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
 .presets::-webkit-scrollbar{display:none}
 .presetLabel{color:var(--muted);white-space:nowrap}
-.notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));background:rgba(14,17,22,.88);border:1px solid #7a5a2a;border-radius:10px;padding:8px 14px;text-align:center;pointer-events:none;line-height:1.6}
+.notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));background:rgb(from var(--bg) r g b / .88);border:1px solid var(--warn-line);border-radius:10px;padding:8px 14px;text-align:center;pointer-events:none;line-height:1.6}
 .notice .sub{display:block;color:var(--muted);font-size:12px}
 .floating{position:absolute;right:8px;top:8px;display:flex;gap:6px;opacity:.35;transition:opacity .15s}
 .floating:hover,.floating:focus-within{opacity:1}
@@ -78,7 +87,7 @@ dialog h3{margin:14px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;align-items:baseline}
 dt{text-align:right}
 dd{margin:0}
-kbd{display:inline-block;min-width:1.8em;text-align:center;font:600 12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#222833;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px}
+kbd{display:inline-block;min-width:1.8em;text-align:center;font:600 12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--btn);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px}
 dialog form{position:absolute;right:10px;top:10px;margin:0}
 /* ---------- ヘッダーの部品 ---------- */
 .grp.src{flex:0 1 auto;min-width:0}
@@ -88,7 +97,7 @@ dialog form{position:absolute;right:10px;top:10px;margin:0}
 button.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:32px;padding:0 7px;color:var(--muted);position:relative}
 button.ibtn:hover{color:var(--text)}
 /* オンの状態(用途のチップと表示の切り替え)。:hover より後に置く(文字色をアクセントのままにする) */
-button.chip.on,button.ibtn.on{background:#2b3340;border-color:var(--accent);color:var(--accent)}
+button.chip.on,button.ibtn.on{background:var(--on);border-color:var(--accent);color:var(--accent)}
 button.ibtn.wide{padding:0 10px;color:var(--text)}
 .tgls,.acts{display:flex;gap:4px;align-items:center}
 .tgls{padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
@@ -105,7 +114,7 @@ button.ibtn.wide{padding:0 10px;color:var(--text)}
 .pop.menu{display:none;min-width:220px}
 .pop.menu:popover-open{display:flex;flex-direction:column;gap:2px}
 .pop.menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:6px}
-.pop.menu button:hover{background:#222833}
+.pop.menu button:hover{background:var(--btn)}
 .pop.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 .pop.menu kbd{background:transparent;border-color:var(--line);color:var(--muted)}
 @media (max-width:760px),(max-height:520px) and (orientation:landscape){
@@ -144,14 +153,14 @@ button.ibtn.wide{padding:0 10px;color:var(--text)}
 }
 
 /* チューナー */
-#tuner{position:absolute;top:8px;right:8px;width:168px;padding:8px 10px 10px;background:rgba(14,17,22,.86);border:1px solid var(--line);border-radius:10px;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
+#tuner{position:absolute;top:8px;right:8px;width:168px;padding:8px 10px 10px;background:rgb(from var(--bg) r g b / .86);border:1px solid var(--line);border-radius:10px;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
 #tuner .note{font-size:34px;font-weight:700;line-height:1.1;color:var(--muted)}
 #tuner.on .note{color:var(--text)}
-#tuner.ok .note{color:#6ee7a0}
+#tuner.ok .note{color:var(--ok)}
 #tuner .hz{font-size:12px;color:var(--muted);min-height:1.4em}
 #tuner .meter{position:relative;height:14px;margin-top:6px}
-#tuner .meter::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:#2f3744}
-#tuner .meter .mid{position:absolute;left:50%;top:0;width:2px;height:14px;margin-left:-1px;background:#6ee7a0}
+#tuner .meter::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--meter)}
+#tuner .meter .mid{position:absolute;left:50%;top:0;width:2px;height:14px;margin-left:-1px;background:var(--ok)}
 #tuner .meter .needle{position:absolute;top:1px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:var(--accent)}
-#tuner.ok .needle{background:#6ee7a0}
+#tuner.ok .needle{background:var(--ok)}
 #tuner .cents{font-size:12px;color:var(--muted);min-height:1.4em;margin-top:2px}
