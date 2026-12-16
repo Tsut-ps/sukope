@@ -298,6 +298,9 @@ function frame(ts: number): void {
         state.dirtyOverlay = true;
       }
     }
+  } else if (pitchRecent.length) {
+    // 止まっている間に、チューナーがためた音程を捨てる(次の入力の最初に、前の音程が混ざらないように)
+    pitchRecent.length = 0;
   }
 
   // 一時停止中: ライブから何秒前を見ているか
