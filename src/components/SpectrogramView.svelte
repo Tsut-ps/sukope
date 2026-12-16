@@ -65,7 +65,7 @@
   <div id="host" bind:this={host}>
     <canvas bind:this={spec}></canvas>
     <canvas id="over" bind:this={over}></canvas>
-    <div id="playerBox" bind:this={playerBox}></div>
+    <div id="playerBox" class="dim" bind:this={playerBox}></div>
     {#if settings.tuner}<Tuner />{/if}
     {#if !rt.everStarted}
       <div id="hint">
@@ -87,7 +87,7 @@
       <button class="live" onclick={goLive}>▶ ライブに戻る({rt.behind.toFixed(1)} 秒前を表示中)</button>
     {/if}
     {#if rt.immersive}
-      <div class="floating">
+      <div class="floating dim">
         <button onclick={togglePause}>{rt.paused ? '再開' : '止める'}</button>
         {#if fullscreenSupported()}
           <button onclick={toggleFullscreen}>{rt.fullscreen ? '全画面を終了' : '全画面'}</button>
