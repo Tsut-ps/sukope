@@ -5,12 +5,10 @@ body{height:100dvh;background:var(--bg);color:var(--text);font:13px/1.4 system-u
 #app-root{height:100%}
 #app{height:100%;display:flex;flex-direction:column}
 #app.immersive header,#app.immersive footer{display:none}
-header{background:var(--panel);border-bottom:1px solid var(--line);padding:8px 12px}
+header{position:relative;background:var(--panel);border-bottom:1px solid var(--line);padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
 .bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .grp{display:flex;align-items:center;gap:6px}
 label{color:var(--muted);white-space:nowrap}
-label.chk{display:inline-flex;align-items:center;gap:4px;color:var(--text);cursor:pointer}
-input[type=checkbox]{accent-color:var(--accent);margin:0}
 select,button,.btn{background:#222833;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
 select{max-width:320px}
 button:hover,.btn:hover,select:hover{border-color:#4a5566}
@@ -33,12 +31,11 @@ button.live{white-space:nowrap;position:absolute;left:50%;bottom:34px;transform:
 #hint b{color:var(--text)}
 .hintBody{max-width:min(640px,100%);background:rgba(14,17,22,.82);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
 /* フッター: 値が変わっても高さが変わらない固定配置。 レベルバー | ピーク・カーソル(縦2行) | 状態・ズーム・表示幅 */
-footer{background:var(--panel);border-top:1px solid var(--line);padding:6px 12px;display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 14px}
+footer{background:var(--panel);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 14px}
 .read{display:flex;flex-direction:column;justify-content:center;min-width:0}
 .info{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:0}
 .info .tail{display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:24px}
 #status{color:var(--muted);min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1.5em}
-.nowrap{white-space:nowrap}
 .muted{color:var(--muted)}
 #status.err{color:var(--err)}
 #peak,#hover{font-variant-numeric:tabular-nums;white-space:nowrap;min-height:1.5em}
@@ -65,7 +62,7 @@ footer{background:var(--panel);border-top:1px solid var(--line);padding:6px 12px
 .only-kbd{display:none}}
 button.icon{min-width:30px;padding:4px 0;border-radius:50%;font-weight:600}
 button.chip{border-radius:999px;padding:3px 14px;white-space:nowrap}
-button.chip.on{background:#2b3340;border-color:var(--accent);color:var(--accent);font-weight:600}
+button.chip.on{font-weight:600}
 .presets{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
 .presets::-webkit-scrollbar{display:none}
 .presetLabel{color:var(--muted);white-space:nowrap}
@@ -75,7 +72,7 @@ button.chip.on{background:#2b3340;border-color:var(--accent);color:var(--accent)
 .floating:hover,.floating:focus-within{opacity:1}
 dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0;max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
-.dlgBody{padding:16px 20px 18px}
+.dlgBody{position:relative;padding:16px 20px 18px}
 dialog h2{margin:0 0 4px;font-size:16px}
 dialog h3{margin:14px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;align-items:baseline}
@@ -83,7 +80,6 @@ dt{text-align:right}
 dd{margin:0}
 kbd{display:inline-block;min-width:1.8em;text-align:center;font:600 12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#222833;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px}
 dialog form{position:absolute;right:10px;top:10px;margin:0}
-.dlgBody{position:relative}
 /* ---------- ヘッダーの部品 ---------- */
 .grp.src{flex:0 1 auto;min-width:0}
 .grp.run{gap:6px}
@@ -91,7 +87,8 @@ dialog form{position:absolute;right:10px;top:10px;margin:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 button.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:32px;padding:0 7px;color:var(--muted);position:relative}
 button.ibtn:hover{color:var(--text)}
-button.ibtn.on{background:#2b3340;border-color:var(--accent);color:var(--accent)}
+/* オンの状態(用途のチップと表示の切り替え)。:hover より後に置く(文字色をアクセントのままにする) */
+button.chip.on,button.ibtn.on{background:#2b3340;border-color:var(--accent);color:var(--accent)}
 button.ibtn.wide{padding:0 10px;color:var(--text)}
 .tgls,.acts{display:flex;gap:4px;align-items:center}
 .tgls{padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
@@ -111,8 +108,6 @@ button.ibtn.wide{padding:0 10px;color:var(--text)}
 .pop.menu button:hover{background:#222833}
 .pop.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
 .pop.menu kbd{background:transparent;border-color:var(--line);color:var(--muted)}
-header{position:relative;padding-top:max(8px,env(safe-area-inset-top));padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
-footer{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right));padding-bottom:max(6px,env(safe-area-inset-bottom))}
 @media (max-width:760px),(max-height:520px) and (orientation:landscape){
   .bar{gap:6px 8px}
   .grp.src{flex:1 1 100%}
@@ -139,14 +134,11 @@ footer{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,e
 @media (max-height:520px) and (orientation:landscape){
   header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
   .grp.src{flex:0 1 340px}
-  .presetLabel{display:none}
   select,button,.btn{font-size:14px;padding:4px 8px}
   button.ibtn{height:32px;min-width:32px}
   .presets{order:0;flex:0 1 auto}
   .acts,.tgls{order:0}
-  .tgls{margin-left:auto}
-  footer{min-height:0;padding-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom));gap:2px 12px}
-  footer{grid-template-columns:auto minmax(0,1fr)}
+  footer{min-height:0;padding-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom));gap:2px 12px;grid-template-columns:auto minmax(0,1fr)}
   #lvl{width:300px}
   #hint{font-size:11px;line-height:1.5;padding:6px}
 }
