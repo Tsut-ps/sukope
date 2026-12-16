@@ -18,13 +18,21 @@
   } from '../actions';
   import PresetBar from './PresetBar.svelte';
   import SettingsPopover from './SettingsPopover.svelte';
-  import Icon from './Icon.svelte';
+  import Icon, { type IconName } from './Icon.svelte';
   import { closePopovers, placeUnder } from '../popover';
 
   let fileInput = $state<HTMLInputElement>();
   let settingsBtn = $state<HTMLButtonElement>();
   let menuBtn = $state<HTMLButtonElement>();
   const displaySupported = !!navigator.mediaDevices?.getDisplayMedia;
+
+  /** 表示の切り替えボタン(label は読み上げ用) */
+  const TOGGLES: { icon: IconName; label: string; title: string; on: () => boolean; toggle: () => void }[] = [
+    { icon: 'labels', label: '音名ラベル', title: '音名ラベル(B)', on: () => settings.labels, toggle: toggleLabels },
+    { icon: 'harmonics', label: '倍音', title: '倍音マーカー: クリックした周波数を基音にして倍音の線を引く(K)', on: () => settings.harmonics, toggle: toggleHarmonics },
+    { icon: 'tuner', label: 'チューナー', title: 'チューナー(T)', on: () => settings.tuner, toggle: toggleTuner },
+    { icon: 'lr', label: '左右分け', title: '左右を上下に分ける(D)', on: () => settings.channels === 'lr', toggle: toggleChannels },
+  ];
 
   onMount(() => {
     ui.pickFile = () => fileInput?.click();
@@ -71,18 +79,12 @@
     <PresetBar />
     <span class="grow"></span>
     <div class="tgls" role="group" aria-label="表示の切り替え">
-      <button class="ibtn" class:on={settings.labels} aria-pressed={settings.labels} title="音名ラベル(B)" onclick={toggleLabels}>
-        <Icon name="labels" /><span class="sr">音名ラベル</span>
-      </button>
-      <button class="ibtn" class:on={settings.harmonics} aria-pressed={settings.harmonics} title="倍音マーカー: クリックした周波数を基音にして倍音の線を引く(K)" onclick={toggleHarmonics}>
-        <Icon name="harmonics" /><span class="sr">倍音</span>
-      </button>
-      <button class="ibtn" class:on={settings.tuner} aria-pressed={settings.tuner} title="チューナー(T)" onclick={toggleTuner}>
-        <Icon name="tuner" /><span class="sr">チューナー</span>
-      </button>
-      <button class="ibtn" class:on={settings.channels === 'lr'} aria-pressed={settings.channels === 'lr'} title="左右を上下に分ける(D)" onclick={toggleChannels}>
-        <Icon name="lr" /><span class="sr">左右分け</span>
-      </button>
+      {#each TOGGLES as t (t.icon)}
+        {@const on = t.on()}
+        <button class="ibtn" class:on aria-pressed={on} title={t.title} onclick={t.toggle}>
+          <Icon name={t.icon} /><span class="sr">{t.label}</span>
+        </button>
+      {/each}
     </div>
     <div class="acts">
       <button class="ibtn wide" bind:this={settingsBtn} popovertarget="settingsPop" title="解析・範囲・見た目の設定">

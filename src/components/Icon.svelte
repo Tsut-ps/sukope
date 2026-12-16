@@ -1,5 +1,8 @@
-<script lang="ts">
+<script lang="ts" module>
   export type IconName = 'labels' | 'harmonics' | 'tuner' | 'lr' | 'settings' | 'focus' | 'more';
+</script>
+
+<script lang="ts">
   let { name }: { name: IconName } = $props();
 </script>
 
