@@ -5,6 +5,8 @@ import { freqAt, type View } from './freqmap';
 export const ROWS = 200;
 /** 前後の無音(秒)。画像が画面の外から流れてくるようにする */
 const PAD_SEC = 0.4;
+/** 絵の終わりから無音にするまでの時間(秒) */
+const FADE_SEC = 0.02;
 /** 音の長さの範囲(秒) */
 export const MIN_SEC = 3;
 export const MAX_SEC = 30;
@@ -146,6 +148,8 @@ export async function imageToWav(o: ImageSynthInput): Promise<File> {
     const gain = off.createGain();
     gain.gain.value = 0;
     gain.gain.setValueCurveAtTime(Float32Array.from(curve), PAD_SEC, dur);
+    // カーブの後は最後の値が続くので、後ろの無音に向けて短く絞る(急に切るとプツッと鳴る)
+    gain.gain.linearRampToValueAtTime(0, PAD_SEC + dur + FADE_SEC);
     osc.connect(gain).connect(off.destination);
     osc.start();
   }
