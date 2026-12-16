@@ -12,6 +12,7 @@ import { hist, pushFrame } from './history';
 import { buildGraph } from './audio';
 import { clearLabels, trackLabels } from './labels';
 import { detectPitch, median } from './pitch';
+import { refinePeak } from './peak';
 import { hzToMidi, setReferencePitch } from './notes';
 import { ppsDev, requestFull, requestOverlay } from './viewport';
 import { clamp } from './util';
@@ -178,19 +179,7 @@ function updatePeak(): void {
     rt.peak = null;
     return;
   }
-  // 放物線補間で、ビン間隔より細かくピーク周波数を推定する
-  const d = state.data[mc];
-  let f = fr[mk];
-  const a = d[mk - 1];
-  const e = d[mk + 1];
-  if (isFinite(a) && isFinite(e)) {
-    const den = a - 2 * m + e;
-    if (den) {
-      const delta = clamp((0.5 * (a - e)) / den, -0.5, 0.5);
-      f += delta >= 0 ? delta * (fr[mk + 1] - f) : delta * (f - fr[mk - 1]);
-    }
-  }
-  rt.peak = { f, db: m };
+  rt.peak = { f: refinePeak(state.data[mc], fr, mk), db: m };
 }
 
 /** 全帯域がほぼ無音の状態が続くかを見る(マイク・画面共有のときだけ) */

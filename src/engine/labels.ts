@@ -1,5 +1,6 @@
 /** 音名ラベル: 鳴っている音のピークを見つけて、時刻と周波数をつけて覚える。描画は overlay 側。 */
 import { hzToMidi, midiToHz } from './notes';
+import { refinePeak } from './peak';
 
 export interface NoteLabel {
   t: number;
@@ -36,13 +37,7 @@ export function pickPeaks(d: ArrayLike<number>, freqs: ArrayLike<number>, thr: n
     if (f > LABEL_FMAX) break;
     const b = d[k];
     if (!(b > thr) || !(b >= d[k - 1]) || !(b > d[k + 1])) continue;
-    const a = d[k - 1];
-    const c = d[k + 1];
-    const den = a - 2 * b + c;
-    let delta = 0;
-    if (isFinite(a) && isFinite(c) && den) delta = Math.max(-0.5, Math.min(0.5, (0.5 * (a - c)) / den));
-    const f2 = delta >= 0 ? f + delta * (freqs[k + 1] - f) : f + delta * (f - freqs[k - 1]);
-    out.push({ f: f2, db: b });
+    out.push({ f: refinePeak(d, freqs, k), db: b });
   }
   out.sort((p, q) => q.db - p.db);
   const top = out.length ? out[0].db : 0;
