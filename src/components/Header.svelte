@@ -12,7 +12,7 @@
     resetSettings,
     settings,
   } from '../settings.svelte';
-  import { stop, startFile } from '../engine/audio';
+  import { start, stop, startFile } from '../engine/audio';
   import {
     fullscreenSupported,
     savePng,
@@ -61,7 +61,8 @@
         <option value="file">音声ファイル</option>
       </select>
       {#if settings.source === 'device'}
-        <select id="device" aria-label="デバイス" bind:value={settings.deviceId}>
+        <!-- 取り込み中に変えたら、選んだデバイスで取り込み直す -->
+        <select id="device" aria-label="デバイス" bind:value={settings.deviceId} onchange={() => { if (rt.running) void start(); }}>
           <option value="">既定の入力</option>
           {#each rt.devices as d (d.id)}
             <option value={d.id}>{d.label}</option>
