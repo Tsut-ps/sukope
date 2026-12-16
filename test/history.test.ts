@@ -56,4 +56,37 @@ describe('履歴の並びの作り直し(ensureLayout)', () => {
     expect(hist.data).toBe(data);
     expect(hist.count).toBe(1);
   });
+
+  it('FFT を何度切り替えても、過去の音が周波数方向ににじみ広がらない', () => {
+    for (const sr of [48000, 44100]) {
+      hist.bins = 0;
+      clearHistory();
+      const sizes = [1024, 2048, 4096, 8192, 16384, 32768].map((n) => uniformLayout(n, sr).freqs);
+      const seq = [sizes[2], ...sizes, cqtLayout(sr).freqs, sizes[5], sizes[1]];
+      ensureLayout(seq[0], 1);
+      pushFrame([tone(seq[0], 1000)], 0);
+      /** 音のある範囲(Hz) */
+      const span = (): [number, number] => {
+        const o = phys(0) * hist.stride;
+        let lo = -1;
+        let hi = -1;
+        for (let k = 0; k < hist.bins; k++) {
+          if (hist.data[o + k] > 200) {
+            if (lo < 0) lo = k;
+            hi = k;
+          }
+        }
+        return [hist.freqs[lo], hist.freqs[hi]];
+      };
+      const cycle = (): void => {
+        for (const f of seq.slice(1)) ensureLayout(f, 1);
+        ensureLayout(seq[0], 1);
+      };
+      // 1 周目は、途中の粗い並びにまとめられるぶん変わってよい。その後は変わらない
+      cycle();
+      const first = span();
+      for (let r = 0; r < 20; r++) cycle();
+      expect(span()).toEqual(first);
+    }
+  });
 });

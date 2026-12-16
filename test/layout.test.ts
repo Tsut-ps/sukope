@@ -44,15 +44,24 @@ describe('解析の周波数表', () => {
 });
 
 describe('履歴の作り直し(周波数での対応づけ)', () => {
-  it('粗くなるときは範囲、細かくなるときは最も近いビンを指す', () => {
+  it('粗くなるときは範囲、細かくなるときは最も近いビン(ちょうど間なら両隣の小さいほう)を指す', () => {
     const fine = Float32Array.from({ length: 100 }, (_, i) => i * 10);
     const coarse = Float32Array.from({ length: 10 }, (_, i) => i * 100);
     const down = remapRanges(fine, coarse);
     expect(down.hi[5] - down.lo[5]).toBeGreaterThan(0);
+    expect(down.min[5]).toBe(0);
     const up = remapRanges(coarse, fine);
     for (let j = 0; j < 91; j++) {
-      expect(up.lo[j]).toBe(up.hi[j]);
-      expect(Math.abs(coarse[up.lo[j]] - fine[j])).toBeLessThanOrEqual(50);
+      if (j % 10 === 5) {
+        // 2 つの粗いビンのちょうど間
+        expect(up.min[j]).toBe(1);
+        expect(coarse[up.lo[j]]).toBeLessThan(fine[j]);
+        expect(coarse[up.hi[j]]).toBeGreaterThan(fine[j]);
+      } else {
+        expect(up.min[j]).toBe(0);
+        expect(up.lo[j]).toBe(up.hi[j]);
+        expect(Math.abs(coarse[up.lo[j]] - fine[j])).toBeLessThan(50);
+      }
     }
   });
 });
