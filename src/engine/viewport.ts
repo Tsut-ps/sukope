@@ -85,6 +85,10 @@ export function zoomTime(factor: number, anchorX: number | null): void {
   requestFull();
 }
 
+/** 周波数ズームの最も狭い範囲(対数軸では周波数の比 1.2 倍、線形軸では 40 Hz) */
+const MIN_SPAN_LOG = Math.log(1.2);
+const MIN_SPAN_HZ = 40;
+
 const axisOf = (v: View, hz: number): number => (v.log ? Math.log(hz) : hz);
 const hzOf = (v: View, u: number): number => (v.log ? Math.exp(u) : u);
 
@@ -95,39 +99,39 @@ function setWindow(lo: number, hi: number): void {
   requestView();
 }
 
-/** いまの(まだ描画に反映されていないものを含む)周波数の表示窓 */
-const currentWindow = (): { lo: number; hi: number } => state.fwin ?? { lo: state.base.fmin, hi: state.base.fmax };
+/**
+ * いまの(まだ描画に反映されていないものを含む)周波数の表示窓を、軸の単位(対数軸では log(Hz))で表す。
+ * min〜max が設定の範囲(ズーム前)、lo〜lo + span が表示窓
+ */
+function windowOnAxis(): { min: number; max: number; lo: number; span: number } {
+  const b = state.base;
+  const w = state.fwin ?? { lo: b.fmin, hi: b.fmax };
+  const lo = axisOf(b, w.lo);
+  return { min: axisOf(b, b.fmin), max: axisOf(b, b.fmax), lo, span: axisOf(b, w.hi) - lo };
+}
+
+/** 軸の単位で lo〜lo + span を、表示窓にする */
+const setWindowOnAxis = (lo: number, span: number): void => setWindow(hzOf(state.base, lo), hzOf(state.base, lo + span));
 
 /** 画面上の y(デバイスピクセル)を、その段の中の位置にする */
 const localY = (y: number): number => panelAt(y).ly;
 
 /** 周波数軸のズーム。anchorY(デバイスピクセル、上端が 0)の位置が動かないようにする */
 export function zoomFreq(factor: number, anchorY: number | null): void {
-  const b = state.base;
-  const b0 = axisOf(b, b.fmin);
-  const b1 = axisOf(b, b.fmax);
-  const w = currentWindow();
-  const c0 = axisOf(b, w.lo);
-  const span = axisOf(b, w.hi) - c0;
-  const minSpan = Math.min(b.log ? Math.log(1.2) : 40, b1 - b0);
-  const ns = clamp(span / factor, minSpan, b1 - b0);
-  if (Math.abs(ns - span) < 1e-9) return;
-  const c = anchorY == null || !state.panelH ? 0.5 : 1 - clamp(localY(anchorY) / state.panelH, 0, 1);
-  const n0 = clamp(c0 + c * span - c * ns, b0, b1 - ns);
-  setWindow(hzOf(b, n0), hzOf(b, n0 + ns));
+  const { min, max, lo, span } = windowOnAxis();
+  const minSpan = Math.min(state.base.log ? MIN_SPAN_LOG : MIN_SPAN_HZ, max - min);
+  const nextSpan = clamp(span / factor, minSpan, max - min);
+  if (Math.abs(nextSpan - span) < 1e-9) return;
+  // 基準の位置(下端 0 〜 上端 1)
+  const a = anchorY == null || !state.panelH ? 0.5 : 1 - clamp(localY(anchorY) / state.panelH, 0, 1);
+  setWindowOnAxis(clamp(lo + a * (span - nextSpan), min, max - nextSpan), nextSpan);
 }
 
 /** 内容を dy(デバイスピクセル)だけ下へ引っ張る = 高い周波数へ */
 export function panFreq(dy: number): void {
   if (!state.fwin || !state.panelH) return;
-  const b = state.base;
-  const b0 = axisOf(b, b.fmin);
-  const b1 = axisOf(b, b.fmax);
-  const w = currentWindow();
-  const c0 = axisOf(b, w.lo);
-  const span = axisOf(b, w.hi) - c0;
-  const n0 = clamp(c0 + (dy / state.panelH) * span, b0, b1 - span);
-  setWindow(hzOf(b, n0), hzOf(b, n0 + span));
+  const { min, max, lo, span } = windowOnAxis();
+  setWindowOnAxis(clamp(lo + (dy / state.panelH) * span, min, max - span), span);
 }
 
 /** ズームを戻す(時間・周波数とも)。ライブか一時停止かは変えない */
