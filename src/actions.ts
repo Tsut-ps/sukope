@@ -42,14 +42,18 @@ function step<T>(list: readonly T[], value: T, dir: 1 | -1): T {
   return list[Math.min(list.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir))];
 }
 
+/** 選択肢 options の中で value の次(最後の次は最初に戻る) */
+function nextOption<T>(options: readonly { value: T }[], value: T): T {
+  const i = options.findIndex((o) => o.value === value);
+  return options[(i + 1) % options.length].value;
+}
+
 export function cycleAxisMode(): void {
-  const list = AXIS_MODES.map((m) => m.value);
-  settings.axisMode = list[(list.indexOf(settings.axisMode) + 1) % list.length];
+  settings.axisMode = nextOption(AXIS_MODES, settings.axisMode);
 }
 
 export function cycleColormap(): void {
-  const list = COLORMAPS.map((m) => m.value);
-  settings.colormap = list[(list.indexOf(settings.colormap) + 1) % list.length];
+  settings.colormap = nextOption(COLORMAPS, settings.colormap);
 }
 
 export function toggleScale(): void {

@@ -4,7 +4,7 @@
   import { saveSettings, settings } from './settings.svelte';
   import { listDevices } from './engine/audio';
   import { openFile } from './actions';
-  import { onKeydown } from './shortcuts';
+  import { isFormField, onKeydown } from './shortcuts';
   import { setWakeLock } from './wakelock';
   import Header from './components/Header.svelte';
   import SpectrogramView from './components/SpectrogramView.svelte';
@@ -39,7 +39,7 @@
   // 貼り付け(コピーした画像や音声ファイル)も、ドロップと同じに扱う
   function onPaste(e: ClipboardEvent) {
     const f = e.clipboardData?.files[0];
-    if (!f || /^(INPUT|SELECT|TEXTAREA)$/.test((e.target as HTMLElement | null)?.tagName ?? '')) return;
+    if (!f || isFormField(e.target)) return;
     e.preventDefault();
     openFile(f);
   }

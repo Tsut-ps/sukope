@@ -63,12 +63,18 @@ export const SHORTCUTS: Shortcut[] = [
   { keys: '.', match: '.', group: '表示', label: '時間軸を拡大', run: () => stepZoomTime(1) },
 ];
 
+/** 入力欄(文字の入力や選択)での操作か。そのときはキーや貼り付けを、入力欄に任せる */
+export function isFormField(target: EventTarget | null): boolean {
+  const tag = (target as HTMLElement | null)?.tagName ?? '';
+  return /^(INPUT|SELECT|TEXTAREA)$/.test(tag);
+}
+
 export function onKeydown(e: KeyboardEvent): void {
   // レベルバーなどが先に処理したキーは、ここでは扱わない
   if (e.defaultPrevented) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (isFormField(e.target)) return;
   const tag = (e.target as HTMLElement | null)?.tagName ?? '';
-  if (/^(INPUT|SELECT|TEXTAREA)$/.test(tag)) return;
   if (e.key === 'Escape') {
     if (rt.immersive && !rt.helpOpen) toggleImmersive();
     return;
