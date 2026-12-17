@@ -11,9 +11,9 @@ import { bindGestures } from './gesture';
 import { hist, pushFrame } from './history';
 import { buildGraph } from './audio';
 import { trackLabels } from './labels';
-import { detectPitch, median } from './pitch';
 import { refinePeak } from './peak';
-import { hzToMidi, setReferencePitch } from './notes';
+import { setReferencePitch } from './notes';
+import { clearTuner, updateTuner } from './tuner';
 import { ppsDev, requestFull, requestOverlay } from './viewport';
 import { clamp } from './util';
 
@@ -23,6 +23,14 @@ const SILENT_DB = -110;
 const SILENT_MS = 4000;
 /** 履歴に溜める列の間隔(秒)。60 フレーム/秒より速い画面では間引く */
 const CAPTURE_SEC = 1 / 60 - 0.001;
+/** 1 フレームで進める時間の上限(秒)。タブが裏にあった後などに、一度に大きく飛ばない */
+const MAX_FRAME_SEC = 0.1;
+/** ピーク・無音の確認の間隔(ms) */
+const PEAK_MS = 100;
+/** 音名ラベルとチューナーの更新間隔(ms) */
+const LABEL_MS = 50;
+/** 一時停止中に「何秒前」を更新する間隔(ms) */
+const BEHIND_MS = 200;
 
 const levelLut = new Uint8ClampedArray(256 * 3);
 
@@ -33,11 +41,19 @@ let rafId = 0;
 let lastFrameTs = 0;
 /** 最後に履歴へ列を溜めた時刻(state.clock) */
 let lastCaptureClock = -1;
-let peakT = 0;
-let behindT = 0;
-let labelT = 0;
-/** 音名ラベルとチューナーの更新間隔(ms) */
-const LABEL_MS = 50;
+
+/** 前に true を返してから ms より長くたったときだけ true を返す関数を作る(フレームごとの処理を間引く) */
+function throttle(ms: number): (ts: number) => boolean {
+  let last = 0;
+  return (ts) => {
+    if (ts - last <= ms) return false;
+    last = ts;
+    return true;
+  };
+}
+const peakDue = throttle(PEAK_MS);
+const labelDue = throttle(LABEL_MS);
+const behindDue = throttle(BEHIND_MS);
 
 export interface EngineElements {
   host: HTMLElement;
@@ -164,35 +180,35 @@ function resize(): void {
 function updatePeak(): void {
   const fr = state.freqs;
   const N = fr.length;
-  let m = -Infinity;
-  let mk = -1;
-  let mc = 0;
+  let peakDb = -Infinity;
+  let peakBin = -1;
+  let peakCh = 0;
   for (let c = 0; c < state.data.length; c++) {
     const d = state.data[c];
     for (let k = 1; k < N - 1; k++) {
       if (fr[k] < view.fmin) continue;
       if (fr[k] > view.fmax) break;
-      if (d[k] > m) {
-        m = d[k];
-        mk = k;
-        mc = c;
+      if (d[k] > peakDb) {
+        peakDb = d[k];
+        peakBin = k;
+        peakCh = c;
       }
     }
   }
-  rt.level = mk >= 0 && isFinite(m) ? m : null;
-  if (mk < 0 || !(m > settings.dbMin)) {
+  rt.level = peakBin >= 0 && isFinite(peakDb) ? peakDb : null;
+  if (peakBin < 0 || !(peakDb > settings.dbMin)) {
     rt.peak = null;
     return;
   }
-  rt.peak = { f: refinePeak(state.data[mc], fr, mk), db: m };
+  rt.peak = { f: refinePeak(state.data[peakCh], fr, peakBin), db: peakDb };
 }
 
 /** 全帯域がほぼ無音の状態が続くかを見る(マイク・画面共有のときだけ) */
 function checkSilence(ts: number): void {
   if (!state.live) return;
-  let m = -Infinity;
-  for (const d of state.data) for (let k = 0; k < d.length; k++) if (d[k] > m) m = d[k];
-  if (m > SILENT_DB) {
+  let loudest = -Infinity;
+  for (const d of state.data) for (let k = 0; k < d.length; k++) if (d[k] > loudest) loudest = d[k];
+  if (loudest > SILENT_DB) {
     state.silentSince = ts;
     if (rt.silent) rt.silent = false;
   } else if (!rt.silent && ts - state.silentSince > SILENT_MS) {
@@ -200,44 +216,39 @@ function checkSilence(ts: number): void {
   }
 }
 
-/** チューナー: 時間波形から音程を求める。直近の中央値で安定させる */
-const pitchRecent: number[] = [];
-function tickPitch(): void {
-  const an = state.pitchAn;
-  if (!an || !settings.tuner) {
-    if (rt.pitch) rt.pitch = null;
-    pitchRecent.length = 0;
-    return;
-  }
-  an.getFloatTimeDomainData(state.pitchBuf);
-  const p = detectPitch(state.pitchBuf, rt.sampleRate);
-  if (!p) {
-    pitchRecent.shift();
-    if (!pitchRecent.length && rt.pitch) rt.pitch = null;
-    else if (pitchRecent.length) showPitch(p);
-    return;
-  }
-  pitchRecent.push(p.f);
-  if (pitchRecent.length > 5) pitchRecent.shift();
-  showPitch(p);
-}
-function showPitch(p: { clarity: number } | null): void {
-  const f = median(pitchRecent);
-  if (f == null) return;
-  const m = hzToMidi(f);
-  const r = Math.round(m);
-  rt.pitch = { f, midi: r, cents: (m - r) * 100, clarity: p ? p.clarity : (rt.pitch?.clarity ?? 0) };
-}
-
 /** 音名ラベルのしきい値(dB)。表示の dB 範囲に合わせる */
 const labelThreshold = (): number => settings.dbMin + 0.55 * (settings.dbMax - settings.dbMin);
 
 function frame(ts: number): void {
   rafId = requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
+  const dt = Math.min(MAX_FRAME_SEC, (ts - lastFrameTs) / 1000);
   lastFrameTs = ts;
 
-  // 操作や設定変更による描き直しを、フレームごとに1回にまとめる
+  flushRedraws();
+  if (state.bands.length) {
+    captureAudio(dt);
+    if (peakDue(ts)) {
+      updatePeak();
+      checkSilence(ts);
+    }
+    if (labelDue(ts)) {
+      if (settings.labels && !rt.paused) trackLabels(state.data, state.freqs, labelThreshold(), state.clock);
+      updateTuner();
+    }
+    if (!rt.paused) scrollLive(dt);
+  } else {
+    clearTuner();
+  }
+  updateBehind(ts);
+  expirePinnedHover(ts);
+  if (state.dirtyOverlay) {
+    state.dirtyOverlay = false;
+    drawOverlay();
+  }
+}
+
+/** 操作や設定変更による描き直しを、フレームごとに 1 回にまとめて行う */
+function flushRedraws(): void {
   // 取り込みを始めた直後など、周波数表が変わったのに対応表が古いままのときは作り直す
   // (空の表で作った対応表のままだと、全周波数が同じ 1 本のデータで塗られてしまう)
   if (state.panelH && rowsFreqs !== currentFreqs()) {
@@ -253,63 +264,50 @@ function frame(ts: number): void {
     redrawAll();
     state.dirtyOverlay = true;
   }
+}
 
-  if (state.bands.length) {
-    for (const b of state.bands) {
-      b.an.getFloatFrequencyData(b.spectrum);
-      state.data[b.ch].set(b.spectrum.subarray(b.k0, b.k1), b.off);
-    }
-    state.clock += dt;
-    if (state.clock - lastCaptureClock >= CAPTURE_SEC) {
-      lastCaptureClock = state.clock;
-      pushFrame(state.data, state.clock);
-    }
-    if (ts - peakT > 100) {
-      peakT = ts;
-      updatePeak();
-      checkSilence(ts);
-    }
-    if (ts - labelT > LABEL_MS) {
-      labelT = ts;
-      if (settings.labels && !rt.paused) trackLabels(state.data, state.freqs, labelThreshold(), state.clock);
-      tickPitch();
-    }
-    if (!rt.paused) {
-      // ライブ: 経過時間ぶんだけ流す
-      const pps = ppsDev();
-      state.scrollFrac += dt * pps;
-      const n = Math.min(Math.floor(state.scrollFrac), state.width);
-      if (n >= 1) {
-        state.scrollFrac -= Math.floor(state.scrollFrac);
-        state.edgeTime += n / pps;
-        scrollBy(n);
-        state.dirtyOverlay = true;
-      }
-    }
-  } else if (pitchRecent.length) {
-    // 止まっている間に、チューナーがためた音程を捨てる(次の入力の最初に、前の音程が混ざらないように)
-    pitchRecent.length = 0;
+/** 解析の結果を読み、時計を進めて、間隔があいていれば履歴に 1 列溜める */
+function captureAudio(dt: number): void {
+  for (const b of state.bands) {
+    b.an.getFloatFrequencyData(b.spectrum);
+    state.data[b.ch].set(b.spectrum.subarray(b.k0, b.k1), b.off);
   }
+  state.clock += dt;
+  if (state.clock - lastCaptureClock >= CAPTURE_SEC) {
+    lastCaptureClock = state.clock;
+    pushFrame(state.data, state.clock);
+  }
+}
 
-  // 一時停止中: ライブから何秒前を見ているか
-  if (rt.paused) {
-    if (ts - behindT > 200) {
-      behindT = ts;
-      const b = Math.round(Math.max(0, state.clock - state.edgeTime) * 10) / 10;
-      if (b !== rt.behind) rt.behind = b;
-      // 止めて過去を見ている間も、取り込み中は「何秒前」が増え続けるので、カーソルの読み取りを更新する
-      if (state.bands.length && state.hoverX != null) state.dirtyOverlay = true;
-    }
-  } else if (rt.behind) rt.behind = 0;
+/** ライブ: 経過時間ぶんだけ、画面を左へ流す */
+function scrollLive(dt: number): void {
+  const pps = ppsDev();
+  state.scrollFrac += dt * pps;
+  const n = Math.min(Math.floor(state.scrollFrac), state.width);
+  if (n < 1) return;
+  state.scrollFrac -= Math.floor(state.scrollFrac);
+  state.edgeTime += n / pps;
+  scrollBy(n);
+  state.dirtyOverlay = true;
+}
 
-  // タップで固定した読み取りは、しばらくしたら消す
-  if (state.hoverUntil && ts > state.hoverUntil) {
-    state.hoverUntil = 0;
-    state.hoverX = state.hoverY = null;
-    state.dirtyOverlay = true;
+/** 一時停止中: ライブから何秒前を見ているかを、画面側へ渡す */
+function updateBehind(ts: number): void {
+  if (!rt.paused) {
+    if (rt.behind) rt.behind = 0;
+    return;
   }
-  if (state.dirtyOverlay) {
-    state.dirtyOverlay = false;
-    drawOverlay();
-  }
+  if (!behindDue(ts)) return;
+  const behind = Math.round(Math.max(0, state.clock - state.edgeTime) * 10) / 10;
+  if (behind !== rt.behind) rt.behind = behind;
+  // 止めて過去を見ている間も、取り込み中は「何秒前」が増え続けるので、カーソルの読み取りを更新する
+  if (state.bands.length && state.hoverX != null) state.dirtyOverlay = true;
+}
+
+/** タップで固定した読み取りは、しばらくしたら消す */
+function expirePinnedHover(ts: number): void {
+  if (!state.hoverUntil || ts <= state.hoverUntil) return;
+  state.hoverUntil = 0;
+  state.hoverX = state.hoverY = null;
+  state.dirtyOverlay = true;
 }
