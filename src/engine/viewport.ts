@@ -12,7 +12,7 @@ export const ppsDev = (): number => ppsCss() * state.dpr;
 /** 画面に入る時間(秒) */
 export const windowSec = (): number => state.width / ppsDev();
 /** 横位置 x(デバイスピクセル)の時刻 */
-export const timeAtX = (x: number): number => state.tEdge - (state.width - 1 - x) / ppsDev();
+export const timeAtX = (x: number): number => state.edgeTime - (state.width - 1 - x) / ppsDev();
 
 export const requestFull = (): void => {
   state.dirtyFull = true;
@@ -26,10 +26,10 @@ export const requestView = (): void => {
 
 /** 右端の時刻の許される範囲: 最も古い履歴 〜 最新 */
 function clampEdge(): void {
-  const hi = state.vt;
+  const hi = state.clock;
   let lo = hist.count ? oldestTime() + 0.25 * windowSec() : hi;
   if (lo > hi) lo = hi;
-  state.tEdge = clamp(state.tEdge, lo, hi);
+  state.edgeTime = clamp(state.edgeTime, lo, hi);
 }
 
 /** 表示を止める / ライブに戻す */
@@ -37,8 +37,8 @@ export function setPaused(p: boolean): void {
   if (p === rt.paused) return;
   rt.paused = p;
   if (!p) {
-    state.tEdge = state.vt;
-    state.acc = 0;
+    state.edgeTime = state.clock;
+    state.scrollFrac = 0;
     rt.behind = 0;
     requestFull();
   }
@@ -48,16 +48,16 @@ export function setPaused(p: boolean): void {
 /** 内容を dx(デバイスピクセル)だけ右へ引っ張る = 過去へ。ライブ中に過去へ動かすと一時停止する */
 export function panTime(dx: number): void {
   if (!dx) return;
-  const before = state.tEdge;
+  const before = state.edgeTime;
   const keep = rt.paused;
-  state.tEdge -= dx / ppsDev();
+  state.edgeTime -= dx / ppsDev();
   if (!keep) {
     // ライブ中は、実際に過去へ動くときだけ止める
     rt.paused = true;
     clampEdge();
-    if (state.tEdge >= before) {
+    if (state.edgeTime >= before) {
       rt.paused = false;
-      state.tEdge = before;
+      state.edgeTime = before;
       return;
     }
   } else clampEdge();
@@ -78,7 +78,7 @@ export function zoomTime(factor: number, anchorX: number | null): void {
   const ax = follow || anchorX == null ? W - 1 : clamp(anchorX, 0, W - 1);
   const tA = timeAtX(ax);
   settings.zoom = z1;
-  state.tEdge = tA + (W - 1 - ax) / ppsDev();
+  state.edgeTime = tA + (W - 1 - ax) / ppsDev();
   if (!follow) clampEdge();
   requestFull();
 }

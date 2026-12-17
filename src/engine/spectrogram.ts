@@ -124,7 +124,7 @@ function paint(x0: number, x1: number): void {
   let prevKey = -1;
   for (let x = x0; x < x1; x++) {
     const o = x - x0;
-    if (!select(state.tEdge - (W - 1 - x) / pps, half)) {
+    if (!select(state.edgeTime - (W - 1 - x) / pps, half)) {
       for (let y = 0; y < H; y++) px32[y * w + o] = black;
       prevKey = -1;
       continue;
@@ -171,7 +171,7 @@ export function scrollBy(n: number): void {
 export function probe(x: number, y: number): { t: number; db: number | null } {
   const W = state.width;
   const pps = ppsDev();
-  const t = state.tEdge - (W - 1 - x) / pps;
+  const t = state.edgeTime - (W - 1 - x) / pps;
   if (!rows || !state.height || !select(t, 0.5 / pps)) return { t, db: null };
   const { p, ly } = panelAt(y);
   const q = rowLevel(Math.round(ly), Math.min(p, hist.ch - 1) * hist.bins);

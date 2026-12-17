@@ -3,8 +3,8 @@ import type { View } from './freqmap';
 /** 1 つの Analyser と、その出力のうち使う範囲 */
 export interface Band {
   an: AnalyserNode;
-  /** getFloatFrequencyData の受け皿 */
-  tmp: Float32Array<ArrayBuffer>;
+  /** getFloatFrequencyData の受け皿(Analyser の出力全体) */
+  spectrum: Float32Array<ArrayBuffer>;
   /** どのチャンネルの解析か */
   ch: number;
   k0: number;
@@ -39,10 +39,9 @@ export const state = {
 
   // --- 時間軸 ---
   /** 取り込み中だけ進む時計(秒)。履歴の時刻はこれで付ける */
-  vt: 0,
-  lastCapT: -1,
-  /** 画面の右端に対応する時刻。ライブ中は vt を追いかけ、一時停止中は固定 */
-  tEdge: 0,
+  clock: 0,
+  /** 画面の右端に対応する時刻。ライブ中は clock を追いかけ、一時停止中は固定 */
+  edgeTime: 0,
 
   // --- 周波数軸 ---
   /** 設定の範囲(ズーム前) */
@@ -66,10 +65,8 @@ export const state = {
   panels: 1,
   panelH: 0,
   gap: 0,
-  /** スクロール量の端数 */
-  acc: 0,
-  last: 0,
-  peakT: 0,
+  /** ライブ中の送り量のうち、まだ 1 ピクセルに満たない端数 */
+  scrollFrac: 0,
   /** カーソル(またはタップ)位置。デバイスピクセル */
   hoverX: null as number | null,
   hoverY: null as number | null,

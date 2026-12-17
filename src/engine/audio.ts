@@ -63,7 +63,7 @@ export function buildGraph(): void {
       else node.connect(an);
       bands.push({
         an,
-        tmp: new Float32Array(an.frequencyBinCount) as Float32Array<ArrayBuffer>,
+        spectrum: new Float32Array(an.frequencyBinCount) as Float32Array<ArrayBuffer>,
         ch: c,
         k0: spec.k0,
         k1: spec.k1,
@@ -111,7 +111,7 @@ function connectGraph(node: AudioNode, { monitor, live, label }: SourceInfo): vo
   buildGraph();
   state.live = live;
   state.silentSince = performance.now();
-  state.acc = 0;
+  state.scrollFrac = 0;
   rt.sampleRate = ctx.sampleRate;
   rt.running = true;
   rt.silent = false;

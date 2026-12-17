@@ -29,6 +29,11 @@ const levelLut = new Uint8ClampedArray(256 * 3);
 let host: HTMLElement | null = null;
 let axisCol: HTMLElement | null = null;
 let rafId = 0;
+/** 前のフレームの時刻(requestAnimationFrame の ts) */
+let lastFrameTs = 0;
+/** 最後に履歴へ列を溜めた時刻(state.clock) */
+let lastCaptureClock = -1;
+let peakT = 0;
 let behindT = 0;
 let labelT = 0;
 /** 音名ラベルとチューナーの更新間隔(ms) */
@@ -229,8 +234,8 @@ const labelThreshold = (): number => settings.dbMin + 0.55 * (settings.dbMax - s
 
 function frame(ts: number): void {
   rafId = requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (ts - state.last) / 1000);
-  state.last = ts;
+  const dt = Math.min(0.1, (ts - lastFrameTs) / 1000);
+  lastFrameTs = ts;
 
   // 操作や設定変更による描き直しを、フレームごとに1回にまとめる
   // 取り込みを始めた直後など、周波数表が変わったのに対応表が古いままのときは作り直す
@@ -251,32 +256,32 @@ function frame(ts: number): void {
 
   if (state.bands.length) {
     for (const b of state.bands) {
-      b.an.getFloatFrequencyData(b.tmp);
-      state.data[b.ch].set(b.tmp.subarray(b.k0, b.k1), b.off);
+      b.an.getFloatFrequencyData(b.spectrum);
+      state.data[b.ch].set(b.spectrum.subarray(b.k0, b.k1), b.off);
     }
-    state.vt += dt;
-    if (state.vt - state.lastCapT >= CAPTURE_SEC) {
-      state.lastCapT = state.vt;
-      pushFrame(state.data, state.vt);
+    state.clock += dt;
+    if (state.clock - lastCaptureClock >= CAPTURE_SEC) {
+      lastCaptureClock = state.clock;
+      pushFrame(state.data, state.clock);
     }
-    if (ts - state.peakT > 100) {
-      state.peakT = ts;
+    if (ts - peakT > 100) {
+      peakT = ts;
       updatePeak();
       checkSilence(ts);
     }
     if (ts - labelT > LABEL_MS) {
       labelT = ts;
-      if (settings.labels && !rt.paused) trackLabels(state.data, state.freqs, labelThreshold(), state.vt);
+      if (settings.labels && !rt.paused) trackLabels(state.data, state.freqs, labelThreshold(), state.clock);
       tickPitch();
     }
     if (!rt.paused) {
       // ライブ: 経過時間ぶんだけ流す
       const pps = ppsDev();
-      state.acc += dt * pps;
-      const n = Math.min(Math.floor(state.acc), state.width);
+      state.scrollFrac += dt * pps;
+      const n = Math.min(Math.floor(state.scrollFrac), state.width);
       if (n >= 1) {
-        state.acc -= Math.floor(state.acc);
-        state.tEdge += n / pps;
+        state.scrollFrac -= Math.floor(state.scrollFrac);
+        state.edgeTime += n / pps;
         scrollBy(n);
         state.dirtyOverlay = true;
       }
@@ -290,7 +295,7 @@ function frame(ts: number): void {
   if (rt.paused) {
     if (ts - behindT > 200) {
       behindT = ts;
-      const b = Math.round(Math.max(0, state.vt - state.tEdge) * 10) / 10;
+      const b = Math.round(Math.max(0, state.clock - state.edgeTime) * 10) / 10;
       if (b !== rt.behind) rt.behind = b;
       // 止めて過去を見ている間も、取り込み中は「何秒前」が増え続けるので、カーソルの読み取りを更新する
       if (state.bands.length && state.hoverX != null) state.dirtyOverlay = true;

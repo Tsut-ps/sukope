@@ -86,10 +86,10 @@ function drawNoteLabels(g: CanvasRenderingContext2D, W: number, ph: number, d: n
     const l = labels[i];
     if (l.ch !== ch) continue;
     if (l.t < tLeft) continue;
-    if (l.t > state.tEdge + 0.01) continue;
+    if (l.t > state.edgeTime + 0.01) continue;
     const f = midiToHz(l.midi);
     if (f < view.fmin || f > view.fmax) continue;
-    const x = W - 1 - (state.tEdge - l.t) * pps + 3 * d;
+    const x = W - 1 - (state.edgeTime - l.t) * pps + 3 * d;
     if (x < -40 * d || x > W) continue;
     const y = yOf(view, ph, f);
     const text = noteName(l.midi, lang);
@@ -156,8 +156,8 @@ export function drawGrid(g: CanvasRenderingContext2D, W: number, H: number, d: n
   g.textAlign = 'center';
   g.textBaseline = 'bottom';
   g.lineWidth = 1;
-  for (let t = t0; t <= state.tEdge + 1e-9; t += step) {
-    const x = W - 1 - (state.tEdge - t) * pps;
+  for (let t = t0; t <= state.edgeTime + 1e-9; t += step) {
+    const x = W - 1 - (state.edgeTime - t) * pps;
     const px = Math.round(x) + 0.5;
     g.beginPath();
     g.moveTo(px, 0);
@@ -196,7 +196,7 @@ export function drawOverlay(): void {
   const ph = state.panelH;
   const f = freqAt(view, 1 - ly / ph);
   const { t, db } = probe(x, y);
-  const ago = Math.max(0, state.vt - t);
+  const ago = Math.max(0, state.clock - t);
   octx.strokeStyle = COLOR.cursor;
   octx.lineWidth = 1;
   octx.beginPath();
