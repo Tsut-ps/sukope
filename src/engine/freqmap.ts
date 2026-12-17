@@ -1,5 +1,5 @@
 /** 周波数軸(縦)の対応づけ。DOM に依存しない純粋な計算だけを置く。 */
-import { clamp } from './util';
+import { clamp, upperBound } from './util';
 
 export interface View {
   /** 対数軸か */
@@ -50,13 +50,9 @@ function binIndexOf(freqs: ArrayLike<number>, f: number): number {
   const n = freqs.length;
   if (f <= freqs[0]) return 0;
   if (f >= freqs[n - 1]) return n - 1;
-  let lo = 0;
-  let hi = n - 1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (freqs[mid] <= f) lo = mid;
-    else hi = mid;
-  }
+  // freqs[lo] <= f < freqs[hi] となる、隣り合う 2 つのビン
+  const hi = upperBound(n, (i) => freqs[i], f);
+  const lo = hi - 1;
   return lo + (f - freqs[lo]) / (freqs[hi] - freqs[lo]);
 }
 

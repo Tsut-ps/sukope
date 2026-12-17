@@ -1,5 +1,6 @@
 /** 履歴。解析のビン列を、時刻つきでリングバッファに溜める(1 列 = 1 フレーム)。 */
 import { dbToLevel } from './colormap';
+import { lowerBound, upperBound } from './util';
 
 const MAX_BYTES = 64 * 1024 * 1024;
 const MAX_COLS = 36000;
@@ -33,46 +34,13 @@ export const phys = (i: number): number => {
 export const timeAt = (i: number): number => hist.times[phys(i)];
 
 /** 時刻 t より後になる最初の列(古い順の番号)。無ければ count */
-export function firstAfter(t: number): number {
-  let lo = 0;
-  let hi = hist.count;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (timeAt(mid) <= t) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
+export const firstAfter = (t: number): number => upperBound(hist.count, timeAt, t);
 
 export const oldestTime = (): number => (hist.count ? timeAt(0) : NaN);
 
 export function clearHistory(): void {
   hist.count = 0;
   hist.head = 0;
-}
-
-/** 昇順の配列 a で、x 以上になる最初の位置 */
-function lowerBound(a: ArrayLike<number>, x: number): number {
-  let lo = 0;
-  let hi = a.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (a[mid] < x) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
-}
-
-/** 昇順の配列 a で、x より大きくなる最初の位置 */
-function upperBound(a: ArrayLike<number>, x: number): number {
-  let lo = 0;
-  let hi = a.length;
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1;
-    if (a[mid] <= x) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
 }
 
 /** 2 つの古いビンから同じ距離とみなす、ずれの許容(ビン間隔に対する割合。浮動小数点の誤差を吸収する) */
@@ -90,14 +58,15 @@ export function remapRanges(
   const lo = new Int32Array(n);
   const hi = new Int32Array(n);
   const min = new Uint8Array(n);
+  const oldAt = (i: number): number => oldF[i];
   for (let j = 0; j < n; j++) {
     const below = j > 0 ? (newF[j - 1] + newF[j]) / 2 : newF[j] - ((newF[Math.min(1, n - 1)] - newF[0]) || 1) / 2;
     const above = j + 1 < n ? (newF[j] + newF[j + 1]) / 2 : newF[j] + ((newF[n - 1] - newF[Math.max(0, n - 2)]) || 1) / 2;
-    let a = upperBound(oldF, below);
-    let b = upperBound(oldF, above) - 1;
+    let a = upperBound(oldF.length, oldAt, below);
+    let b = upperBound(oldF.length, oldAt, above) - 1;
     if (b < a) {
       // 新しいビンのほうが細かい: 最も近い古いビンを使う
-      const i = lowerBound(oldF, newF[j]);
+      const i = lowerBound(oldF.length, oldAt, newF[j]);
       if (i <= 0 || i >= oldF.length) {
         a = b = Math.min(oldF.length - 1, i);
       } else {
