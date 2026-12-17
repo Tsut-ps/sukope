@@ -1,7 +1,7 @@
 /** 画面の操作。ボタン・ショートカット・ドロップが同じ処理を呼ぶ。 */
 import { rt, setStatus } from './runtime.svelte';
 import { AXIS_MODES, COLORMAPS, FFT_SIZES, settings } from './settings.svelte';
-import { audioGen, ensureCtx, start, startFile, stop } from './engine/audio';
+import { currentRequest, ensureCtx, start, startFile, stop } from './engine/audio';
 import { imageToWav } from './engine/imagesynth';
 import { state, view } from './engine/state';
 import { panWindow, ppsCss, resetZoom, setPaused, zoomTime } from './engine/viewport';
@@ -86,7 +86,7 @@ export { savePng, resetZoom, panWindow };
 /** 画像を、いま見えている範囲の上に絵が載るような音にして再生する(イースターエッグ) */
 async function playImage(img: File): Promise<void> {
   stop();
-  const my = audioGen();
+  const request = currentRequest();
   setStatus('画像を音にしています…');
   try {
     const ctx = await ensureCtx();
@@ -98,11 +98,11 @@ async function playImage(img: File): Promise<void> {
       pxPerSec: ppsCss(),
     });
     // 変換している間に、停止や別の開始があったら、作った音は使わない
-    if (my !== audioGen()) return;
+    if (request !== currentRequest()) return;
     settings.source = 'file';
     await startFile(wav);
   } catch (e) {
-    if (my !== audioGen()) return;
+    if (request !== currentRequest()) return;
     setStatus((e as Error).message || '画像を音にできませんでした', true);
   }
 }

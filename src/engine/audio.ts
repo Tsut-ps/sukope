@@ -9,6 +9,19 @@ import { cleanDeviceName } from './format';
 /** 音程検出用の時間波形のサイズ(サンプル数) */
 const PITCH_FFT = 4096;
 
+/** つなぎを外す。すでに外れていたときの例外は無視する(to を省くと、出力をすべて外す) */
+function safeDisconnect(node: AudioNode | null | undefined, to?: AudioNode): void {
+  try {
+    if (to) node?.disconnect(to);
+    else node?.disconnect();
+  } catch {
+    /* すでに切断済み */
+  }
+}
+
+/** 例外の name(DOMException の種類)。無ければ undefined */
+const errName = (e: unknown): string | undefined => (e as { name?: string } | null)?.name;
+
 export async function ensureCtx(): Promise<AudioContext> {
   if (!state.ctx) {
     const Ctor =
@@ -72,33 +85,25 @@ export function buildGraph(): void {
 }
 
 function teardownAnalysers(): void {
-  for (const b of state.bands) {
-    try {
-      b.src.disconnect(b.an);
-    } catch {
-      /* すでに切断済み */
-    }
-  }
-  for (const n of state.chain) {
-    try {
-      n.disconnect();
-    } catch {
-      /* すでに切断済み */
-    }
-  }
-  // 引数なしの disconnect は出力をすべて外してしまう(再生音のモニターも)ので、挟んだノードがあるときだけ
-  if (state.chain[0]) {
-    try {
-      state.node?.disconnect(state.chain[0]);
-    } catch {
-      /* すでに切断済み */
-    }
-  }
+  for (const b of state.bands) safeDisconnect(b.src, b.an);
+  for (const n of state.chain) safeDisconnect(n);
+  // 引数なしの disconnect は出力をすべて外してしまう(再生音のモニターも)ので、挟んだノードだけを外す
+  if (state.chain[0]) safeDisconnect(state.node, state.chain[0]);
   state.chain = [];
   state.bands = [];
 }
 
-function connectGraph(node: AudioNode, monitor: boolean, live: boolean, label: string): void {
+interface SourceInfo {
+  /** 音をスピーカーにも出すか(ファイルの再生) */
+  monitor: boolean;
+  /** 音が流れ続けるはずの入力か(無音の案内を出す) */
+  live: boolean;
+  /** 状態の表示に使う名前 */
+  label: string;
+}
+
+/** 入力のノードを解析につないで、取り込みを始めた状態にする */
+function connectGraph(node: AudioNode, { monitor, live, label }: SourceInfo): void {
   const ctx = state.ctx;
   if (!ctx) return;
   if (monitor) node.connect(ctx.destination);
@@ -118,26 +123,18 @@ function connectGraph(node: AudioNode, monitor: boolean, live: boolean, label: s
  * 開始の依頼の番号。停止や次の開始のたびに増やす。
  * 許可の確認などを待っている間に番号が変わったら、その依頼は古いので、取れた入力は捨てる
  */
-let gen = 0;
-export const audioGen = (): number => gen;
+let requestId = 0;
+export const currentRequest = (): number => requestId;
 
 const stopTracks = (s: MediaStream): void => s.getTracks().forEach((t) => t.stop());
 
 export function stop(): void {
-  gen++;
+  requestId++;
   if (state.stream) stopTracks(state.stream);
   state.stream = null;
   teardownAnalysers();
-  try {
-    state.node?.disconnect();
-  } catch {
-    /* すでに切断済み */
-  }
-  try {
-    state.pitchAn?.disconnect();
-  } catch {
-    /* すでに切断済み */
-  }
+  safeDisconnect(state.node);
+  safeDisconnect(state.pitchAn);
   state.pitchAn = null;
   const p = rt.player;
   if (p) {
@@ -161,7 +158,7 @@ export function stop(): void {
 }
 
 function errText(e: unknown, mode: SourceKind): string {
-  const name = (e as { name?: string } | null)?.name;
+  const name = errName(e);
   // 画面共有は、選択画面でキャンセルしたときも NotAllowedError になり、拒否と区別できない
   if (name === 'NotAllowedError' && mode === 'display') return '共有がキャンセルされたか、許可されませんでした';
   if (name === 'NotAllowedError') return '許可されませんでした(ブラウザの権限設定を確認してください)';
@@ -193,7 +190,7 @@ async function openInput(): Promise<MediaStream> {
     return await navigator.mediaDevices.getUserMedia({ audio });
   } catch (e) {
     // 保存していたデバイスが無いときは、既定の入力でやり直す
-    if (settings.deviceId && (e as { name?: string } | null)?.name === 'OverconstrainedError') {
+    if (settings.deviceId && errName(e) === 'OverconstrainedError') {
       settings.deviceId = '';
       return navigator.mediaDevices.getUserMedia({ audio: RAW_AUDIO });
     }
@@ -201,9 +198,9 @@ async function openInput(): Promise<MediaStream> {
   }
 }
 
-async function startDevice(ctx: AudioContext, my: number): Promise<void> {
+async function startDevice(ctx: AudioContext, request: number): Promise<void> {
   const stream = await openInput();
-  if (my !== gen) {
+  if (request !== requestId) {
     stopTracks(stream);
     return;
   }
@@ -217,14 +214,14 @@ async function startDevice(ctx: AudioContext, my: number): Promise<void> {
     }),
   );
   const label = cleanDeviceName(stream.getAudioTracks()[0]?.label ?? '') || 'デバイス';
-  connectGraph(ctx.createMediaStreamSource(stream), false, true, `入力: ${label}`);
+  connectGraph(ctx.createMediaStreamSource(stream), { monitor: false, live: true, label: `入力: ${label}` });
   void listDevices();
 }
 
-async function startDisplay(ctx: AudioContext, my: number): Promise<void> {
+async function startDisplay(ctx: AudioContext, request: number): Promise<void> {
   const options = { video: true, systemAudio: 'include', audio: RAW_AUDIO } as DisplayMediaStreamOptions;
   const stream = await navigator.mediaDevices.getDisplayMedia(options);
-  if (my !== gen) {
+  if (request !== requestId) {
     stopTracks(stream);
     return;
   }
@@ -240,14 +237,18 @@ async function startDisplay(ctx: AudioContext, my: number): Promise<void> {
       if (state.stream === stream) stop();
     }),
   );
-  connectGraph(ctx.createMediaStreamSource(new MediaStream(audioTracks)), false, true, '共有された音声');
+  connectGraph(ctx.createMediaStreamSource(new MediaStream(audioTracks)), {
+    monitor: false,
+    live: true,
+    label: '共有された音声',
+  });
 }
 
 export async function startFile(file: File): Promise<void> {
   stop();
-  const my = gen;
+  const request = requestId;
   const ctx = await ensureCtx();
-  if (my !== gen) return;
+  if (request !== requestId) return;
   state.file = file;
   state.url = URL.createObjectURL(file);
   const a = document.createElement('audio');
@@ -255,17 +256,17 @@ export async function startFile(file: File): Promise<void> {
   a.src = state.url;
   rt.player = a;
   rt.fileName = file.name;
-  connectGraph(ctx.createMediaElementSource(a), true, false, `ファイル: ${file.name}`);
+  connectGraph(ctx.createMediaElementSource(a), { monitor: true, live: false, label: `ファイル: ${file.name}` });
   try {
     await a.play();
   } catch {
-    if (my === gen) setStatus('再生ボタンを押してください');
+    if (request === requestId) setStatus('再生ボタンを押してください');
   }
 }
 
 export async function start(): Promise<void> {
   stop();
-  const my = gen;
+  const request = requestId;
   const mode = settings.source;
   if (mode === 'file') {
     if (state.file) return startFile(state.file);
@@ -278,12 +279,12 @@ export async function start(): Promise<void> {
   }
   try {
     const ctx = await ensureCtx();
-    if (my !== gen) return;
-    if (mode === 'device') await startDevice(ctx, my);
-    else await startDisplay(ctx, my);
+    if (request !== requestId) return;
+    if (mode === 'device') await startDevice(ctx, request);
+    else await startDisplay(ctx, request);
   } catch (e) {
     // 待っている間に停止や次の開始があったら、その後の状態を消さない
-    if (my !== gen) return;
+    if (request !== requestId) return;
     stop();
     setStatus(errText(e, mode), true);
   }
