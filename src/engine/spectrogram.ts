@@ -18,25 +18,24 @@ export function bindSpectrogram(canvas: HTMLCanvasElement): void {
 const GAP_SEC = 0.35;
 
 let rows: RowMap | null = null;
-/** 履歴レベル → RGB の表 */
-const llut = new Uint8ClampedArray(256 * 3);
-/** 同じ表を 1 画素 32bit(RGBA、リトルエンディアン)にしたもの */
-const llut32 = new Uint32Array(256);
+/** 履歴レベル → 画素の色(RGBA を 1 画素 32bit にまとめたもの。リトルエンディアン) */
+const levelColors = new Uint32Array(256);
 /** 1 列ぶんのレベル(ピクセル行ごと) */
 let colLv = new Uint8Array(0);
-let tmp = new Uint8Array(0);
-let buf = new ArrayBuffer(0);
+/** 複数の列の最大値を入れる作業用の列 */
+let maxCol = new Uint8Array(0);
+/** 描く画素を入れる作業用の領域 */
+let pixelBuf = new ArrayBuffer(0);
 /** select() が選んだ列(配列と先頭位置) */
-let curSrc: Uint8Array = tmp;
-let curOff = 0;
+let selData: Uint8Array = maxCol;
+let selOff = 0;
 
 export function setRows(r: RowMap): void {
   rows = r;
 }
 
 export function setLevelLut(lut: Uint8ClampedArray): void {
-  llut.set(lut);
-  for (let q = 0; q < 256; q++) llut32[q] = (255 << 24) | (lut[q * 3 + 2] << 16) | (lut[q * 3 + 1] << 8) | lut[q * 3];
+  for (let q = 0; q < 256; q++) levelColors[q] = (255 << 24) | (lut[q * 3 + 2] << 16) | (lut[q * 3 + 1] << 8) | lut[q * 3];
 }
 
 export function resizeSpectrogram(w: number, h: number, dpr: number): void {
@@ -56,42 +55,42 @@ function select(t: number, half: number): boolean {
   const a = firstAfter(t - half);
   const b = firstAfter(t + half);
   if (b - a === 1) {
-    curSrc = hist.data;
-    curOff = phys(a) * stride;
+    selData = hist.data;
+    selOff = phys(a) * stride;
     return true;
   }
   if (b - a > 1) {
-    if (tmp.length !== stride) tmp = new Uint8Array(stride);
-    else tmp.fill(0);
+    if (maxCol.length !== stride) maxCol = new Uint8Array(stride);
+    else maxCol.fill(0);
     for (let i = a; i < b; i++) {
       const o = phys(i) * stride;
-      for (let k = 0; k < stride; k++) if (hist.data[o + k] > tmp[k]) tmp[k] = hist.data[o + k];
+      for (let k = 0; k < stride; k++) if (hist.data[o + k] > maxCol[k]) maxCol[k] = hist.data[o + k];
     }
-    curSrc = tmp;
-    curOff = 0;
+    selData = maxCol;
+    selOff = 0;
     return true;
   }
   let best = -1;
-  let bd = GAP_SEC;
+  let bestDist = GAP_SEC;
   if (a - 1 >= 0) {
     const d = t - timeAt(a - 1);
-    if (d <= bd) {
+    if (d <= bestDist) {
       best = a - 1;
-      bd = d;
+      bestDist = d;
     }
   }
-  if (a < n && timeAt(a) - t < bd) best = a;
+  if (a < n && timeAt(a) - t < bestDist) best = a;
   if (best < 0) return false;
-  curSrc = hist.data;
-  curOff = phys(best) * stride;
+  selData = hist.data;
+  selOff = phys(best) * stride;
   return true;
 }
 
 /** 選んだ列のチャンネル(chOff = チャンネル * ビン数)から、ピクセル行 y のレベル(1〜255)を求める */
 function rowLevel(y: number, chOff: number): number {
   const { lo, hi, fr } = rows!;
-  const s = curSrc;
-  const o = curOff + chOff;
+  const s = selData;
+  const o = selOff + chOff;
   const h = hi[y];
   if (h < 0) {
     const k = lo[y];
@@ -113,12 +112,12 @@ function paint(x0: number, x1: number): void {
   const ph = state.panelH;
   const pitch = ph + state.gap;
   const need = w * H * 4;
-  if (buf.byteLength < need) buf = new ArrayBuffer(need);
-  const px32 = new Uint32Array(buf, 0, w * H);
+  if (pixelBuf.byteLength < need) pixelBuf = new ArrayBuffer(need);
+  const px32 = new Uint32Array(pixelBuf, 0, w * H);
   if (colLv.length !== P * ph) colLv = new Uint8Array(P * ph);
   const pps = ppsDev();
   const half = 0.5 / pps;
-  const black = llut32[0];
+  const black = levelColors[0];
   // 同じ履歴列を使う横位置が続くときは、行ごとのレベルを使い回す
   let prevKey = -1;
   for (let x = x0; x < x1; x++) {
@@ -129,7 +128,7 @@ function paint(x0: number, x1: number): void {
       continue;
     }
     // 複数列の最大値(作業用の配列)は毎回中身が違うので、使い回さない
-    const key = curSrc === hist.data ? curOff : -2;
+    const key = selData === hist.data ? selOff : -2;
     if (key < 0 || key !== prevKey) {
       for (let p = 0; p < P; p++) {
         const chOff = channelOfPanel(p) * hist.bins;
@@ -139,13 +138,13 @@ function paint(x0: number, x1: number): void {
     prevKey = key;
     for (let p = 0; p < P; p++) {
       const top = p * pitch;
-      for (let y = 0; y < ph; y++) px32[(top + y) * w + o] = llut32[colLv[p * ph + y]];
+      for (let y = 0; y < ph; y++) px32[(top + y) * w + o] = levelColors[colLv[p * ph + y]];
       // 段の間(と端数の行)は黒
       const end = p === P - 1 ? H : top + pitch;
       for (let y = top + ph; y < end; y++) px32[y * w + o] = black;
     }
   }
-  const px = new Uint8ClampedArray(buf, 0, need);
+  const px = new Uint8ClampedArray(pixelBuf, 0, need);
   sctx.putImageData(new ImageData(px, w, H), x0, 0);
 }
 
