@@ -82,3 +82,70 @@
     </div>
   </section>
 </div>
+
+<style>
+  .pop.settings {
+    width: min(360px, calc(100vw - 16px));
+    padding: 4px 14px 12px;
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      left: 8px;
+      right: 8px;
+      width: auto;
+    }
+  }
+
+  section {
+    padding: 6px 0 4px;
+
+    & + section {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  h3 {
+    margin: 6px 0 4px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 名前と入力部品を左右に並べた 1 行 */
+  .field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 3px 0;
+
+    select {
+      flex: 0 1 210px;
+      min-width: 0;
+    }
+  }
+
+  .slider {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 1 210px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  input[type='range'] {
+    width: 96px;
+    accent-color: var(--accent);
+  }
+
+  /* スライダーの値 */
+  .val {
+    color: var(--text);
+    min-width: 3.2em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+</style>

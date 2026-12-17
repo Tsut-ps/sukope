@@ -1,168 +1,176 @@
-:root{
-  color-scheme:dark;
-  --bg:#0e1116;--panel:#171b22;--btn:#222833;--on:#2b3340;
-  --line:#2a313c;--line-hi:#4a5566;
-  --text:#e6e9ef;--muted:#8b93a1;
-  --accent:#ff9f43;--on-accent:#1a1205;
-  --ok:#6ee7a0;--warn-line:#7a5a2a;--err:#ff6b6b;
-  --stop-bg:#3a2a2a;--stop-text:#ffb3b3;--stop-line:#7a3a3a;
-  --meter:#2f3744;
-}
-*{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{height:100dvh;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",sans-serif;overflow:hidden}
-#app-root{height:100%}
-#app{height:100%;display:flex;flex-direction:column}
-#app.immersive header,#app.immersive footer{display:none}
-header{position:relative;background:var(--panel);border-bottom:1px solid var(--line);padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}
-.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.grp{display:flex;align-items:center;gap:6px}
-label{color:var(--muted);white-space:nowrap}
-select,button,.btn{background:var(--btn);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font:inherit;cursor:pointer}
-select{max-width:320px}
-button:hover,.btn:hover,select:hover{border-color:var(--line-hi)}
-button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;min-width:72px}
-button.primary.on{background:var(--stop-bg);color:var(--stop-text);border-color:var(--stop-line)}
-input[type=range]{width:96px;accent-color:var(--accent)}
-.val{color:var(--text);min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
-.hidden{display:none!important}
-main{flex:1;min-height:0;display:grid;grid-template-columns:64px 1fr;padding:8px max(12px,env(safe-area-inset-right)) 4px env(safe-area-inset-left)}
-#app.immersive main{padding-top:max(8px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
-#axisCol{position:relative}
-#axisCol canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-/* --inset: スペクトログラムの上に重ねる部品と、枠との間隔。 --tuner-w: チューナーの幅 */
-#host{--inset:8px;--tuner-w:168px;position:relative;border:1px solid var(--line);background:#000;border-radius:4px;overflow:hidden}
-#host canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#over{cursor:crosshair;touch-action:none}
-#over.grabbing{cursor:grabbing}
-button.small{padding:1px 8px;font-size:12px;border-radius:999px}
-button.live{white-space:nowrap;position:absolute;left:50%;bottom:34px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-#hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:24px;pointer-events:none;line-height:1.9}
-#hint b{color:var(--text)}
-.hintBody{max-width:min(640px,100%);background:rgb(from var(--bg) r g b / .82);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
-/* フッター: 値が変わっても高さが変わらない固定配置。 レベルバー | ピーク・カーソル(縦2行) | 状態・ズーム・表示幅 */
-footer{background:var(--panel);border-top:1px solid var(--line);padding:6px max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:6px 14px}
-.read{display:flex;flex-direction:column;justify-content:center;min-width:0}
-.info{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:0}
-.info .tail{display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:24px}
-#status{color:var(--muted);min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:1.5em}
-.muted{color:var(--muted)}
-#status.err{color:var(--err)}
-#peak,#hover{font-variant-numeric:tabular-nums;white-space:nowrap;min-height:1.5em}
-/* 値が変わっても幅を変えない(折り返しが変わってフッターの高さが揺れるのを防ぐ)。最も長い表示(20.00 kHz レ♯10 +8¢ など)が収まる幅 */
-#peak{min-width:min(17.5em,100%)}
-#hover{min-width:min(23.5em,100%)}
-@media (max-width:1000px){
-  footer{grid-template-columns:auto minmax(0,1fr)}
-  .info{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:24px}
-  #status{flex:1}
-}
-#peak b,#hover b{color:var(--accent);font-weight:600}
-#lvl{display:block;width:320px;max-width:100%;height:52px;cursor:ew-resize;touch-action:none;border-radius:6px}
-#lvl:focus-visible{outline:1px solid var(--accent)}
-/* 再生プレーヤー: スペクトログラムの左上に重ねる(出し入れでレイアウトの高さが変わらないように) */
-#playerBox{--dim:.55;position:absolute;left:var(--inset);top:var(--inset);max-width:calc(100% - 2 * var(--inset))}
-#playerBox:empty,#app.immersive #playerBox{display:none}
-#playerBox audio{display:block;height:30px;width:340px;max-width:100%}
-/* チューナー(右上)と重ならないよう、そのぶん幅を詰める(間隔は左・間・右の3つ) */
-#host:has(#tuner) #playerBox{max-width:calc(100% - var(--tuner-w) - 3 * var(--inset))}
-.grow{flex:1}
-@media (pointer:coarse){
-.only-kbd{display:none}}
-button.icon{min-width:30px;padding:4px 0;border-radius:50%;font-weight:600}
-button.chip{border-radius:999px;padding:3px 14px;white-space:nowrap}
-button.chip.on{font-weight:600}
-.presets{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
-.presets::-webkit-scrollbar{display:none}
-.presetLabel{color:var(--muted);white-space:nowrap}
-.notice{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:min(560px,calc(100% - 24px));background:rgb(from var(--bg) r g b / .88);border:1px solid var(--warn-line);border-radius:10px;padding:8px 14px;text-align:center;pointer-events:none;line-height:1.6}
-.notice .sub{display:block;color:var(--muted);font-size:12px}
-.floating{position:absolute;right:var(--inset);top:var(--inset);display:flex;gap:6px}
-/* ふだんは薄く、触れている間だけ濃くする(薄さは --dim で変える) */
-.dim{opacity:var(--dim,.35);transition:opacity .15s}
-.dim:hover,.dim:focus-within{opacity:1}
-dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0;max-width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
-dialog::backdrop{background:rgba(0,0,0,.6)}
-.dlgBody{position:relative;padding:16px 20px 18px}
-dialog h2{margin:0 0 4px;font-size:16px}
-dialog h3{margin:14px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;align-items:baseline}
-dt{text-align:right}
-dd{margin:0}
-kbd{display:inline-block;min-width:1.8em;text-align:center;font:600 12px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--btn);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px}
-dialog form{position:absolute;right:10px;top:10px;margin:0}
-/* ---------- ヘッダーの部品 ---------- */
-.grp.src{flex:0 1 auto;min-width:0}
-.grp.run{gap:6px}
-.fname{max-width:14em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-button.ibtn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:34px;height:32px;padding:0 7px;color:var(--muted);position:relative}
-button.ibtn:hover{color:var(--text)}
-/* オンの状態(用途のチップと表示の切り替え)。:hover より後に置く(文字色をアクセントのままにする) */
-button.chip.on,button.ibtn.on{background:var(--on);border-color:var(--accent);color:var(--accent)}
-button.ibtn.wide{padding:0 10px;color:var(--text)}
-.tgls,.acts{display:flex;gap:4px;align-items:center}
-.tgls{padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
-/* popover(設定・その他) */
-.pop{position:fixed;inset:auto;top:var(--pt,48px);right:var(--pr,8px);left:auto;margin:0;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.6);max-height:calc(100dvh - var(--pt,48px) - 12px);overflow-y:auto}
-.pop.settings{width:min(360px,calc(100vw - 16px));padding:4px 14px 12px}
-.pop section{padding:6px 0 4px}
-.pop section+section{border-top:1px solid var(--line)}
-.pop h3{margin:6px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
-.field{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 0}
-.field select{flex:0 1 210px;min-width:0}
-.slider{display:flex;align-items:center;gap:6px;flex:0 1 210px}
-.slider input{flex:1;min-width:0}
-.pop.menu{display:none;min-width:220px}
-.pop.menu:popover-open{display:flex;flex-direction:column;gap:2px}
-.pop.menu button{display:flex;justify-content:space-between;align-items:center;gap:16px;border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:6px}
-.pop.menu button:hover{background:var(--btn)}
-.pop.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-.pop.menu kbd{background:transparent;border-color:var(--line);color:var(--muted)}
-@media (max-width:760px),(max-height:520px) and (orientation:landscape){
-  .bar{gap:6px 8px}
-  .grp.src{flex:1 1 100%}
-  #source{flex:1 1 0;min-width:0}
-  #device{flex:1 1 0;min-width:0;max-width:none}
-  select,button,.btn{font-size:16px;padding:7px 10px}
-  button.ibtn{height:38px;min-width:38px;padding:0 8px}
-  .lbl{display:none}
-  .grow{display:none}
-  .tgls{margin-left:auto;padding-right:0;margin-right:0;border-right:0}
-  .presets{order:5;flex:1 1 230px;min-width:0}
-  .presetLabel{display:none}
-  .acts{order:6}
-  button.chip{padding:5px 8px;font-size:13px;white-space:nowrap}
-  .pop,.pop.settings{left:8px;right:8px;width:auto}
-  .pop.menu{left:auto;width:min(280px,calc(100vw - 16px))}
-  main{grid-template-columns:52px 1fr;padding:6px max(6px,env(safe-area-inset-right)) 2px env(safe-area-inset-left)}
-  footer{gap:4px 12px;grid-template-columns:minmax(0,1fr)}
-  #lvl{width:100%}
-  #hint{font-size:12px;padding:12px;line-height:1.7}
-  #hint br{display:none}
-}
-/* 横向きのスマホ: 縦が低いので、ヘッダーとフッターを1行ずつに詰める */
-@media (max-height:520px) and (orientation:landscape){
-  header{padding-top:max(4px,env(safe-area-inset-top));padding-bottom:4px}
-  .grp.src{flex:0 1 340px}
-  select,button,.btn{font-size:14px;padding:4px 8px}
-  button.ibtn{height:32px;min-width:32px}
-  .presets{order:0;flex:0 1 auto}
-  .acts,.tgls{order:0}
-  footer{min-height:0;padding-top:2px;padding-bottom:max(2px,env(safe-area-inset-bottom));gap:2px 12px;grid-template-columns:auto minmax(0,1fr)}
-  #lvl{width:300px}
-  #hint{font-size:11px;line-height:1.5;padding:6px}
+/* 全体で使う指定だけを置く。部品ごとの見た目は、各コンポーネントの <style> に書く。 */
+
+:root {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --panel: #171b22;
+  --btn: #222833;
+  --on: #2b3340;
+  --line: #2a313c;
+  --line-hi: #4a5566;
+  --text: #e6e9ef;
+  --muted: #8b93a1;
+  --accent: #ff9f43;
+  --on-accent: #1a1205;
+  --ok: #6ee7a0;
+  --warn-line: #7a5a2a;
+  --err: #ff6b6b;
+  --stop-bg: #3a2a2a;
+  --stop-text: #ffb3b3;
+  --stop-line: #7a3a3a;
+  --meter: #2f3744;
 }
 
-/* チューナー */
-#tuner{position:absolute;top:var(--inset);right:var(--inset);width:var(--tuner-w);padding:8px 10px 10px;background:rgb(from var(--bg) r g b / .86);border:1px solid var(--line);border-radius:10px;text-align:center;pointer-events:none;font-variant-numeric:tabular-nums}
-#tuner .note{font-size:34px;font-weight:700;line-height:1.1;color:var(--muted)}
-#tuner.on .note{color:var(--text)}
-#tuner.ok .note{color:var(--ok)}
-#tuner .hz{font-size:12px;color:var(--muted);min-height:1.4em}
-#tuner .meter{position:relative;height:14px;margin-top:6px}
-#tuner .meter::before{content:"";position:absolute;left:0;right:0;top:6px;height:2px;background:var(--meter)}
-#tuner .meter .mid{position:absolute;left:50%;top:0;width:2px;height:14px;margin-left:-1px;background:var(--ok)}
-#tuner .meter .needle{position:absolute;top:1px;width:4px;height:12px;margin-left:-2px;border-radius:2px;background:var(--accent)}
-#tuner.ok .needle{background:var(--ok)}
-#tuner .cents{font-size:12px;color:var(--muted);min-height:1.4em;margin-top:2px}
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.4 system-ui, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  overflow: hidden;
+}
+
+#app-root {
+  height: 100%;
+}
+
+/* ---------- 入力部品の基本 ---------- */
+
+label {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+select,
+button,
+.btn {
+  background: var(--btn);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+select {
+  max-width: 320px;
+}
+
+button:hover,
+.btn:hover,
+select:hover {
+  border-color: var(--line-hi);
+}
+
+button.primary {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 600;
+  min-width: 72px;
+
+  &.on {
+    background: var(--stop-bg);
+    color: var(--stop-text);
+    border-color: var(--stop-line);
+  }
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.8em;
+  text-align: center;
+  font: 600 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--btn);
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  padding: 0 6px;
+}
+
+/* スマホ・横向きのスマホ: 指で押しやすい大きさにする */
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  select,
+  button,
+  .btn {
+    font-size: 16px;
+    padding: 7px 10px;
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  select,
+  button,
+  .btn {
+    font-size: 14px;
+    padding: 4px 8px;
+  }
+}
+
+/* ---------- popover(設定・その他)の共通部分 ---------- */
+
+.pop {
+  position: fixed;
+  inset: auto;
+  top: var(--pt, 48px);
+  right: var(--pr, 8px);
+  left: auto;
+  margin: 0;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  max-height: calc(100dvh - var(--pt, 48px) - 12px);
+  overflow-y: auto;
+}
+
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  .pop {
+    left: 8px;
+    right: 8px;
+    width: auto;
+  }
+}
+
+/* ---------- 共通のクラス ---------- */
+
+.muted {
+  color: var(--muted);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 画面には出さず、読み上げにだけ使う */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ふだんは薄く、触れている間だけ濃くする(薄さは --dim で変える) */
+.dim {
+  opacity: var(--dim, 0.35);
+  transition: opacity 0.15s;
+
+  &:hover,
+  &:focus-within {
+    opacity: 1;
+  }
+}

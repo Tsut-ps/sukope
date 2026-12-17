@@ -114,3 +114,209 @@
     <button title="解析・範囲・配色などを初期値に戻す(入力の選択は残します)" onclick={() => (closePopovers(), resetSettings())}>設定を初期化</button>
   </div>
 </header>
+
+<style>
+  header {
+    position: relative;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+
+    /* 横向きのスマホ: 縦が低いので、ヘッダーを 1 行に詰める */
+    @media (max-height: 520px) and (orientation: landscape) {
+      padding-top: max(4px, env(safe-area-inset-top));
+      padding-bottom: 4px;
+    }
+  }
+
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      gap: 6px 8px;
+    }
+  }
+
+  .grp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* 入力の選択 */
+  .grp.src {
+    flex: 0 1 auto;
+    min-width: 0;
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      flex: 1 1 100%;
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      flex: 0 1 340px;
+    }
+  }
+
+  #source,
+  #device {
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
+
+  #device {
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      max-width: none;
+    }
+  }
+
+  .fname {
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* 開始・停止 */
+  .grp.run {
+    gap: 6px;
+  }
+
+  /* 右寄せのための隙間 */
+  .grow {
+    flex: 1;
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      display: none;
+    }
+  }
+
+  /* アイコンのボタン(表示の切り替え・設定・その他) */
+  button.ibtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 34px;
+    height: 32px;
+    padding: 0 7px;
+    color: var(--muted);
+    position: relative;
+
+    &:hover {
+      color: var(--text);
+    }
+
+    /* オンの状態。:hover より後に置く(文字色をアクセントのままにする) */
+    &.on {
+      background: var(--on);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    &.wide {
+      padding: 0 10px;
+      color: var(--text);
+    }
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      height: 38px;
+      min-width: 38px;
+      padding: 0 8px;
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      height: 32px;
+      min-width: 32px;
+    }
+  }
+
+  /* ボタンの文字(狭い画面ではアイコンだけにする) */
+  .lbl {
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      display: none;
+    }
+  }
+
+  .tgls,
+  .acts {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  /* 表示の切り替え。右に区切り線を引く */
+  .tgls {
+    padding-right: 8px;
+    margin-right: 2px;
+    border-right: 1px solid var(--line);
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      margin-left: auto;
+      padding-right: 0;
+      margin-right: 0;
+      border-right: 0;
+    }
+  }
+
+  .acts {
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      order: 6;
+    }
+  }
+
+  .acts,
+  .tgls {
+    @media (max-height: 520px) and (orientation: landscape) {
+      order: 0;
+    }
+  }
+
+  /* その他のメニュー */
+  .pop.menu {
+    display: none;
+    min-width: 220px;
+
+    &:popover-open {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      left: auto;
+      width: min(280px, calc(100vw - 16px));
+    }
+
+    button {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 6px;
+
+      &:hover {
+        background: var(--btn);
+      }
+    }
+
+    hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 4px 0;
+      width: 100%;
+    }
+
+    kbd {
+      background: transparent;
+      border-color: var(--line);
+      color: var(--muted);
+    }
+  }
+</style>

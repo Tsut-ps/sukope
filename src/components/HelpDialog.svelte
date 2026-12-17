@@ -51,3 +51,68 @@
     </dl>
   </div>
 </dialog>
+
+<style>
+  dialog {
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 0;
+    max-width: min(560px, calc(100vw - 24px));
+    max-height: calc(100dvh - 24px);
+
+    &::backdrop {
+      background: rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  .dlgBody {
+    position: relative;
+    padding: 16px 20px 18px;
+  }
+
+  h2 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+
+  h3 {
+    margin: 14px 0 4px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  /* 閉じるボタン(右上) */
+  form {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    margin: 0;
+  }
+
+  button.icon {
+    min-width: 30px;
+    padding: 4px 0;
+    border-radius: 50%;
+    font-weight: 600;
+  }
+
+  /* キーと説明の一覧 */
+  dl {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 14px;
+    margin: 0;
+    align-items: baseline;
+  }
+
+  dt {
+    text-align: right;
+  }
+
+  dd {
+    margin: 0;
+  }
+</style>

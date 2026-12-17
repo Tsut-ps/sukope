@@ -97,3 +97,186 @@
     {/if}
   </div>
 </main>
+
+<style>
+  main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 64px 1fr;
+    padding: 8px max(12px, env(safe-area-inset-right)) 4px env(safe-area-inset-left);
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      grid-template-columns: 52px 1fr;
+      padding: 6px max(6px, env(safe-area-inset-right)) 2px env(safe-area-inset-left);
+    }
+  }
+
+  /* 表示に集中: ヘッダー・フッターが無いので、画面の端の切り欠きを避ける */
+  :global(#app.immersive) main {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  /* 左の周波数軸 */
+  #axisCol {
+    position: relative;
+
+    canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  /* スペクトログラムと、その上に重ねる部品。 --inset: 重ねる部品と枠との間隔。 --tuner-w: チューナーの幅 */
+  #host {
+    --inset: 8px;
+    --tuner-w: 168px;
+    position: relative;
+    border: 1px solid var(--line);
+    background: #000;
+    border-radius: 4px;
+    overflow: hidden;
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  }
+
+  #over {
+    cursor: crosshair;
+    touch-action: none;
+
+    /* ドラッグ中(gesture.ts が付け外しする) */
+    &:global(.grabbing) {
+      cursor: grabbing;
+    }
+  }
+
+  /* 再生プレーヤー: 左上に重ねる(出し入れでレイアウトの高さが変わらないように) */
+  #playerBox {
+    --dim: 0.55;
+    position: absolute;
+    left: var(--inset);
+    top: var(--inset);
+    max-width: calc(100% - 2 * var(--inset));
+
+    /* プレーヤーは audio.ts が作って入れる */
+    :global(audio) {
+      display: block;
+      height: 30px;
+      width: 340px;
+      max-width: 100%;
+    }
+  }
+
+  #playerBox:empty,
+  :global(#app.immersive) #playerBox {
+    display: none;
+  }
+
+  /* チューナー(右上)と重ならないよう、そのぶん幅を詰める(間隔は左・間・右の 3 つ) */
+  #host:has(:global(#tuner)) #playerBox {
+    max-width: calc(100% - var(--tuner-w) - 3 * var(--inset));
+  }
+
+  /* 表示に集中しているときの操作ボタン(右上) */
+  .floating {
+    position: absolute;
+    right: var(--inset);
+    top: var(--inset);
+    display: flex;
+    gap: 6px;
+  }
+
+  /* 一時停止中の「ライブに戻る」 */
+  button.live {
+    white-space: nowrap;
+    position: absolute;
+    left: 50%;
+    bottom: 34px;
+    transform: translateX(-50%);
+    background: var(--accent);
+    color: var(--on-accent);
+    border-color: var(--accent);
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  /* 無音の案内 */
+  .notice {
+    position: absolute;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    max-width: min(560px, calc(100% - 24px));
+    background: rgb(from var(--bg) r g b / 0.88);
+    border: 1px solid var(--warn-line);
+    border-radius: 10px;
+    padding: 8px 14px;
+    text-align: center;
+    pointer-events: none;
+    line-height: 1.6;
+
+    .sub {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+    }
+  }
+
+  /* 始める前の案内 */
+  #hint {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: var(--muted);
+    padding: 24px;
+    pointer-events: none;
+    line-height: 1.9;
+
+    b {
+      color: var(--text);
+    }
+
+    @media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+      font-size: 12px;
+      padding: 12px;
+      line-height: 1.7;
+
+      br {
+        display: none;
+      }
+    }
+    @media (max-height: 520px) and (orientation: landscape) {
+      font-size: 11px;
+      line-height: 1.5;
+      padding: 6px;
+    }
+  }
+
+  .hintBody {
+    max-width: min(640px, 100%);
+    background: rgb(from var(--bg) r g b / 0.82);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+
+  /* キーボードが無い端末では、キー操作の案内を出さない */
+  .only-kbd {
+    @media (pointer: coarse) {
+      display: none;
+    }
+  }
+</style>

@@ -60,3 +60,17 @@
   <Footer />
   <HelpDialog />
 </div>
+
+<style>
+  #app {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 表示に集中: ヘッダーとフッターを隠す */
+  #app.immersive :global(header),
+  #app.immersive :global(footer) {
+    display: none;
+  }
+</style>
