@@ -11,8 +11,10 @@ export const ppsCss = (): number => BASE_PPS * settings.zoom;
 export const ppsDev = (): number => ppsCss() * state.dpr;
 /** 画面に入る時間(秒) */
 export const windowSec = (): number => state.width / ppsDev();
-/** 横位置 x(デバイスピクセル)の時刻 */
-export const timeAtX = (x: number): number => state.edgeTime - (state.width - 1 - x) / ppsDev();
+/** 横位置 x(デバイスピクセル)の時刻。たくさん求めるときは、pps(1 秒あたりのデバイスピクセル数)を渡す */
+export const timeAtX = (x: number, pps = ppsDev()): number => state.edgeTime - (state.width - 1 - x) / pps;
+/** 時刻 t の横位置(デバイスピクセル)。timeAtX の逆 */
+export const xAtTime = (t: number, pps = ppsDev()): number => state.width - 1 - (state.edgeTime - t) * pps;
 
 export const requestFull = (): void => {
   state.dirtyFull = true;

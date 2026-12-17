@@ -1,10 +1,10 @@
 /** スペクトログラムの描画。履歴(リングバッファ)から、いまの表示窓・配色で画素を作る。 */
 import { ctx2d } from './dom';
 import { computePanels, panelAt, state } from './state';
-import { hist, firstAfter, phys, timeAt } from './history';
+import { channelOfPanel, hist, firstAfter, phys, timeAt } from './history';
 import { levelToDb } from './colormap';
 import type { RowMap } from './freqmap';
-import { ppsDev } from './viewport';
+import { ppsDev, timeAtX } from './viewport';
 
 export let specCanvas!: HTMLCanvasElement;
 let sctx!: CanvasRenderingContext2D;
@@ -106,7 +106,6 @@ function rowLevel(y: number, chOff: number): number {
 
 /** 横位置 [x0, x1) を描く */
 function paint(x0: number, x1: number): void {
-  const W = state.width;
   const H = state.height;
   const w = x1 - x0;
   if (w <= 0 || !rows || !H) return;
@@ -124,7 +123,7 @@ function paint(x0: number, x1: number): void {
   let prevKey = -1;
   for (let x = x0; x < x1; x++) {
     const o = x - x0;
-    if (!select(state.edgeTime - (W - 1 - x) / pps, half)) {
+    if (!select(timeAtX(x, pps), half)) {
       for (let y = 0; y < H; y++) px32[y * w + o] = black;
       prevKey = -1;
       continue;
@@ -133,7 +132,7 @@ function paint(x0: number, x1: number): void {
     const key = curSrc === hist.data ? curOff : -2;
     if (key < 0 || key !== prevKey) {
       for (let p = 0; p < P; p++) {
-        const chOff = Math.min(p, hist.ch - 1) * hist.bins;
+        const chOff = channelOfPanel(p) * hist.bins;
         for (let y = 0; y < ph; y++) colLv[p * ph + y] = rowLevel(y, chOff);
       }
     }
@@ -169,11 +168,10 @@ export function scrollBy(n: number): void {
 
 /** 画面上の位置 (x, y)(デバイスピクセル)の時刻と dB。データが無ければ db = null */
 export function probe(x: number, y: number): { t: number; db: number | null } {
-  const W = state.width;
   const pps = ppsDev();
-  const t = state.edgeTime - (W - 1 - x) / pps;
+  const t = timeAtX(x, pps);
   if (!rows || !state.height || !select(t, 0.5 / pps)) return { t, db: null };
   const { p, ly } = panelAt(y);
-  const q = rowLevel(Math.round(ly), Math.min(p, hist.ch - 1) * hist.bins);
+  const q = rowLevel(Math.round(ly), channelOfPanel(p) * hist.bins);
   return { t, db: q ? levelToDb(q) : null };
 }

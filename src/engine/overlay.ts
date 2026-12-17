@@ -7,10 +7,10 @@ import { freqAt, tickList, yOf } from './freqmap';
 import { fmtClock, fmtHz } from './format';
 import { describePitch, isBlack, noteName, noteView, pcOf, midiToHz, yOfMidi } from './notes';
 import { isNoteMode, noteLang, settings } from '../settings.svelte';
-import { ppsCss, ppsDev, timeAtX } from './viewport';
+import { ppsCss, ppsDev, timeAtX, xAtTime } from './viewport';
 import { probe } from './spectrogram';
 import { labels } from './labels';
-import { hist } from './history';
+import { channelOfPanel } from './history';
 
 let overlayCanvas!: HTMLCanvasElement;
 let octx!: CanvasRenderingContext2D;
@@ -89,7 +89,7 @@ function drawNoteLabels(g: CanvasRenderingContext2D, W: number, ph: number, d: n
     if (l.t > state.edgeTime + 0.01) continue;
     const f = midiToHz(l.midi);
     if (f < view.fmin || f > view.fmax) continue;
-    const x = W - 1 - (state.edgeTime - l.t) * pps + 3 * d;
+    const x = xAtTime(l.t, pps) + 3 * d;
     if (x < -40 * d || x > W) continue;
     const y = yOf(view, ph, f);
     const text = noteName(l.midi, lang);
@@ -142,7 +142,7 @@ export function drawGrid(g: CanvasRenderingContext2D, W: number, H: number, d: n
       g.fillStyle = COLOR.ink;
       outlined(g, p === 0 ? 'L' : 'R', 6 * d, 4 * d, d);
     }
-    if (settings.labels) drawNoteLabels(g, W, ph, d, Math.min(p, hist.ch - 1));
+    if (settings.labels) drawNoteLabels(g, W, ph, d, channelOfPanel(p));
     if (settings.harmonics && state.pinF != null) drawHarmonics(g, W, ph, d, state.pinF, false);
   });
 
@@ -157,7 +157,7 @@ export function drawGrid(g: CanvasRenderingContext2D, W: number, H: number, d: n
   g.textBaseline = 'bottom';
   g.lineWidth = 1;
   for (let t = t0; t <= state.edgeTime + 1e-9; t += step) {
-    const x = W - 1 - (state.edgeTime - t) * pps;
+    const x = xAtTime(t, pps);
     const px = Math.round(x) + 0.5;
     g.beginPath();
     g.moveTo(px, 0);

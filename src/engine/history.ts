@@ -36,6 +36,9 @@ export const timeAt = (i: number): number => hist.times[phys(i)];
 /** 時刻 t より後になる最初の列(古い順の番号)。無ければ count */
 export const firstAfter = (t: number): number => upperBound(hist.count, timeAt, t);
 
+/** 段 p に表示するチャンネル。チャンネルが段より少ないときは、最後のチャンネル */
+export const channelOfPanel = (p: number): number => Math.min(p, hist.ch - 1);
+
 export const oldestTime = (): number => (hist.count ? timeAt(0) : NaN);
 
 export function clearHistory(): void {
